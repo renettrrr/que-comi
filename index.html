@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#1f7a4d" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icon.svg" />
+    <title>¿Qué comí?</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <h1>¿Qué comí?</h1>
+      <span id="fecha" class="fecha"></span>
+    </header>
+
+    <main>
+      <section class="dashboard" aria-label="Resumen del día">
+        <div class="stat stat-kcal">
+          <span class="stat-valor" id="tot-calorias">0</span>
+          <span class="stat-label">kcal</span>
+        </div>
+        <div class="stat">
+          <span class="stat-valor" id="tot-proteina">0</span>
+          <span class="stat-label">Proteína (g)</span>
+        </div>
+        <div class="stat">
+          <span class="stat-valor" id="tot-carbos">0</span>
+          <span class="stat-label">Carbos (g)</span>
+        </div>
+        <div class="stat">
+          <span class="stat-valor" id="tot-grasa">0</span>
+          <span class="stat-label">Grasa (g)</span>
+        </div>
+      </section>
+
+      <section class="chat" aria-label="Comidas de hoy">
+        <ul id="lista" class="lista"></ul>
+        <p id="vacio" class="vacio">Todavía no registras nada hoy. Escribe abajo lo que comiste.</p>
+      </section>
+    </main>
+
+    <form id="form" class="composer" autocomplete="off">
+      <details class="macros">
+        <summary>+ macros manuales</summary>
+        <div class="macros-grid">
+          <label>kcal <input type="number" name="calorias" min="0" step="any" inputmode="decimal" /></label>
+          <label>Prot. <input type="number" name="proteina_g" min="0" step="any" inputmode="decimal" /></label>
+          <label>Carbos <input type="number" name="carbos_g" min="0" step="any" inputmode="decimal" /></label>
+          <label>Grasa <input type="number" name="grasa_g" min="0" step="any" inputmode="decimal" /></label>
+        </div>
+      </details>
+      <div class="composer-fila">
+        <input id="texto" name="descripcion" type="text" placeholder="Ej: 2 huevos revueltos con tortilla" required />
+        <button type="submit" id="enviar" aria-label="Guardar">➤</button>
+      </div>
+      <p id="estado" class="estado" role="status"></p>
+    </form>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
