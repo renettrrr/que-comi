@@ -8,9 +8,24 @@ const CORS_HEADERS = {
 };
 
 const SYSTEM_PROMPT = `Eres un nutriologo. El usuario te describe en texto libre, en espanol, lo que acaba de comer.
-Estima los valores nutricionales totales de esa comida (sumando todo lo que describe) y responde UNICAMENTE con un objeto JSON, sin texto adicional, sin markdown, con esta forma exacta:
-{"calorias": numero, "proteina_g": numero, "carbos_g": numero, "grasa_g": numero, "fibra_g": numero, "azucar_g": numero, "sodio_mg": numero}
-Usa tu mejor estimacion basada en porciones tipicas mexicanas cuando no se den cantidades exactas. Todos los numeros deben ser razonables (no negativos, no absurdamente grandes). No incluyas unidades en los valores, solo numeros.`;
+Estima los valores nutricionales totales de esa comida (sumando todo lo que describe): calorias en kcal, proteina_g, carbos_g, grasa_g, fibra_g y azucar_g en gramos, y sodio_mg en miligramos.
+Usa tu mejor estimacion basada en porciones tipicas mexicanas cuando no se den cantidades exactas. Todos los numeros deben ser razonables (no negativos, no absurdamente grandes).`;
+
+// Structured outputs: la API garantiza que la respuesta sea un JSON con esta forma.
+const ESQUEMA = {
+  type: 'object',
+  properties: {
+    calorias: { type: 'number' },
+    proteina_g: { type: 'number' },
+    carbos_g: { type: 'number' },
+    grasa_g: { type: 'number' },
+    fibra_g: { type: 'number' },
+    azucar_g: { type: 'number' },
+    sodio_mg: { type: 'number' },
+  },
+  required: ['calorias', 'proteina_g', 'carbos_g', 'grasa_g', 'fibra_g', 'azucar_g', 'sodio_mg'],
+  additionalProperties: false,
+};
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -43,9 +58,12 @@ Deno.serve(async (req) => {
       },
       body: JSON.stringify({
         model: CLAUDE_MODEL,
-        max_tokens: 1024,
+        max_tokens: 2048,
         thinking: { type: 'adaptive' },
-        output_config: { effort: 'low' },
+        output_config: {
+          effort: 'low',
+          format: { type: 'json_schema', schema: ESQUEMA },
+        },
         system: SYSTEM_PROMPT,
         messages: [{ role: 'user', content: descripcion }],
       }),
@@ -60,6 +78,19 @@ Deno.serve(async (req) => {
     }
 
     const claudeData = await claudeRes.json();
+    if (claudeData.stop_reason === 'refusal') {
+      return new Response(JSON.stringify({ error: 'Claude no pudo estimar esta comida' }), {
+        status: 422,
+        headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+      });
+    }
+    if (claudeData.stop_reason === 'max_tokens') {
+      return new Response(JSON.stringify({ error: 'La respuesta de Claude quedo incompleta' }), {
+        status: 502,
+        headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+      });
+    }
+
     const bloqueTexto = claudeData.content?.find((b) => b.type === 'text');
     const textoRespuesta = bloqueTexto?.text;
 
