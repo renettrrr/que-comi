@@ -212,7 +212,33 @@ body {
   background: linear-gradient(135deg, #1f7a4d, #155433);
   border-color: rgba(127, 227, 166, 0.3);
 }
-.burbuja p { margin: 0; overflow-wrap: anywhere; line-height: 1.35; }
+.burbuja { position: relative; }
+.burbuja p { margin: 0; padding-right: 1.5rem; overflow-wrap: anywhere; line-height: 1.35; }
+.burbuja-borrar {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(236, 243, 238, 0.5);
+  font-size: 0.75rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.burbuja-borrar:hover,
+.burbuja-borrar:focus-visible {
+  background: rgba(255, 122, 89, 0.18);
+  color: var(--exceso);
+  outline: none;
+}
+.burbuja-borrar:disabled { opacity: 0.4; cursor: default; }
 .burbuja-macros {
   font-size: 0.75rem;
   color: rgba(236, 243, 238, 0.75);

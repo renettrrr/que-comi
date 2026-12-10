@@ -30,7 +30,11 @@ function hora(iso) {
   return new Date(iso).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
 }
 
-function render(comidas) {
+// Comidas de hoy en memoria, para poder quitar una sin volver a consultar.
+let comidasHoy = [];
+
+function render(comidas, { scroll = true } = {}) {
+  comidasHoy = comidas;
   const tot = Object.fromEntries(MACROS.map((k) => [k, 0]));
   for (const c of comidas) for (const k of MACROS) tot[k] += Number(c[k]) || 0;
 
@@ -59,13 +63,37 @@ function render(comidas) {
       const pie = document.createElement('span');
       pie.className = 'burbuja-pie';
       pie.textContent = `${hora(c.fecha_hora)}${c.fuente === 'ia' ? ' · IA' : ''}`;
-      li.append(texto, macros, pie);
+      const borrar = document.createElement('button');
+      borrar.type = 'button';
+      borrar.className = 'burbuja-borrar';
+      borrar.dataset.id = c.id;
+      borrar.setAttribute('aria-label', `Eliminar «${c.descripcion}»`);
+      borrar.title = 'Eliminar';
+      borrar.textContent = '✕';
+      li.append(borrar, texto, macros, pie);
       return li;
     })
   );
   $('vacio').hidden = comidas.length > 0;
-  lista.lastElementChild?.scrollIntoView({ block: 'end' });
+  if (scroll) lista.lastElementChild?.scrollIntoView({ block: 'end' });
 }
+
+lista.addEventListener('click', async (e) => {
+  const boton = e.target.closest('.burbuja-borrar');
+  if (!boton) return;
+  const comida = comidasHoy.find((c) => c.id === boton.dataset.id);
+  if (!comida || !confirm(`¿Eliminar «${comida.descripcion}»?`)) return;
+
+  boton.disabled = true;
+  const { data, error } = await supabase.from('comidas').delete().eq('id', comida.id).select('id');
+  if (error || !data?.length) {
+    boton.disabled = false;
+    estado.textContent = `No se pudo eliminar: ${error?.message ?? 'la comida ya no existe'}`;
+    return;
+  }
+  estado.textContent = '';
+  render(comidasHoy.filter((c) => c.id !== comida.id), { scroll: false });
+});
 
 function renderBarras(tot) {
   for (const tarjeta of document.querySelectorAll('.stat')) {
