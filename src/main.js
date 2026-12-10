@@ -42,7 +42,8 @@ function render(comidas) {
       const macros = c.calorias != null
         ? `${fmt(c.calorias)} kcal · P ${fmt(c.proteina_g)} · C ${fmt(c.carbos_g)} · G ${fmt(c.grasa_g)}`
         : 'sin macros';
-      meta.textContent = `${hora(c.fecha_hora)} · ${macros}`;
+      const fuente = c.fuente === 'ia' ? ' · IA' : '';
+      meta.textContent = `${hora(c.fecha_hora)} · ${macros}${fuente}`;
       li.append(texto, meta);
       return li;
     })
@@ -71,21 +72,36 @@ form.addEventListener('submit', async (e) => {
   const descripcion = fd.get('descripcion').trim();
   if (!descripcion) return;
 
-  const fila = { descripcion, fuente: 'custom' };
+  const macrosManual = {};
+  let tieneManual = false;
   for (const k of MACROS) {
     const v = fd.get(k);
-    if (v !== '') fila[k] = Number(v);
+    if (v !== '') {
+      macrosManual[k] = Number(v);
+      tieneManual = true;
+    }
   }
 
   $('enviar').disabled = true;
-  estado.textContent = 'Guardando…';
-  const { error } = await supabase.from('comidas').insert(fila);
-  $('enviar').disabled = false;
 
-  if (error) {
-    estado.textContent = `Error al guardar: ${error.message}`;
-    return;
+  if (tieneManual) {
+    estado.textContent = 'Guardando…';
+    const { error } = await supabase.from('comidas').insert({ descripcion, fuente: 'custom', ...macrosManual });
+    $('enviar').disabled = false;
+    if (error) {
+      estado.textContent = `Error al guardar: ${error.message}`;
+      return;
+    }
+  } else {
+    estado.textContent = 'Estimando con IA…';
+    const { data, error } = await supabase.functions.invoke('estimar-comida', { body: { descripcion } });
+    $('enviar').disabled = false;
+    if (error || data?.error) {
+      estado.textContent = `Error al estimar: ${error?.message || data?.error}`;
+      return;
+    }
   }
+
   estado.textContent = '';
   form.reset();
   $('texto').focus();
