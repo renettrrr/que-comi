@@ -145,10 +145,14 @@
               <label>Grasa <input type="number" name="grasa_g" min="0" step="any" inputmode="decimal" /></label>
             </div>
             <div class="guardar-alimento">
-              <label class="check">
-                <input type="checkbox" name="guardar_alimento" id="guardar-alimento" />
-                Guardar como alimento para repetir
-              </label>
+              <div class="guardar-fila">
+                <label class="check">
+                  <input type="checkbox" name="guardar_alimento" id="guardar-alimento" />
+                  Guardar como alimento para repetir
+                </label>
+                <button type="button" class="boton-etiqueta" id="leer-etiqueta">📷 Leer etiqueta</button>
+                <input type="file" id="foto-etiqueta" accept="image/*" capture="environment" hidden />
+              </div>
               <div class="guardar-campos" id="guardar-campos" hidden>
                 <label>Nombre <input type="text" name="alimento_nombre" placeholder="Igual que la descripción" /></label>
                 <label>Porción <input type="text" name="alimento_porcion" placeholder="Ej: 1 plato" /></label>

@@ -181,7 +181,9 @@ form.addEventListener('submit', async (e) => {
 
     if (tieneManual) {
       estado.textContent = 'Guardando…';
-      const { error } = await supabase.from('comidas').insert({ descripcion, fuente: 'custom', ...macrosManual });
+      const { error } = await supabase
+        .from('comidas')
+        .insert({ descripcion, fuente: 'custom', ...microsEtiqueta, ...macrosManual });
       if (error) {
         estado.textContent = `Error al guardar: ${error.message}`;
         return;
@@ -229,6 +231,7 @@ form.addEventListener('submit', async (e) => {
 
     estado.textContent = aviso;
     form.reset();
+    microsEtiqueta = {};
     $('guardar-campos').hidden = true;
     $('texto').focus();
     cargarHoy();
@@ -239,6 +242,95 @@ form.addEventListener('submit', async (e) => {
 
 $('guardar-alimento').addEventListener('change', (e) => {
   $('guardar-campos').hidden = !e.target.checked;
+});
+
+// ---------- Leer etiqueta nutrimental desde una foto ----------
+
+// Fibra, azúcar y sodio de la última etiqueta leída. El formulario no tiene
+// campos para ellos, así que se agregan a la comida al guardarla.
+let microsEtiqueta = {};
+
+const CAMPOS_ETIQUETA = {
+  alimento_nombre: 'nombre',
+  alimento_porcion: 'porcion',
+  calorias: 'calorias',
+  proteina_g: 'proteina_g',
+  carbos_g: 'carbos_g',
+  grasa_g: 'grasa_g'
+};
+
+// La API lee mejor y más rápido imágenes de ~1568 px por lado; las fotos del
+// celular pesan varios MB, así que se reducen y se mandan como JPEG.
+async function fotoABase64(archivo, maxLado = 1568) {
+  const bitmap = await createImageBitmap(archivo);
+  const escala = Math.min(1, maxLado / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * escala);
+  canvas.height = Math.round(bitmap.height * escala);
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+  return dataUrl.slice(dataUrl.indexOf(',') + 1);
+}
+
+// Para respuestas no-2xx, supabase-js solo da un mensaje genérico;
+// el detalle que manda la función viene en el cuerpo de la respuesta.
+async function mensajeDeError(error, data) {
+  if (data?.error) return data.error;
+  try {
+    const cuerpo = await error.context.json();
+    if (cuerpo?.error) return cuerpo.error;
+  } catch {
+    // sin cuerpo JSON
+  }
+  return error?.message ?? 'error desconocido';
+}
+
+function limpiarCamposEtiqueta() {
+  for (const campo of Object.keys(CAMPOS_ETIQUETA)) form.elements[campo].value = '';
+  microsEtiqueta = {};
+}
+
+$('leer-etiqueta').addEventListener('click', () => $('foto-etiqueta').click());
+
+$('foto-etiqueta').addEventListener('change', async (e) => {
+  const archivo = e.target.files[0];
+  e.target.value = ''; // permite volver a elegir la misma foto
+  if (!archivo) return;
+
+  const boton = $('leer-etiqueta');
+  boton.disabled = true;
+  estado.textContent = 'Leyendo etiqueta…';
+  try {
+    const imagen = await fotoABase64(archivo);
+    const { data, error } = await supabase.functions.invoke('leer-etiqueta', {
+      body: { imagen, media_type: 'image/jpeg' }
+    });
+    if (error || data?.error) {
+      limpiarCamposEtiqueta();
+      estado.textContent = `No se pudo leer la etiqueta: ${await mensajeDeError(error, data)}`;
+      return;
+    }
+
+    const etiqueta = data.etiqueta;
+    for (const [campo, clave] of Object.entries(CAMPOS_ETIQUETA)) {
+      form.elements[campo].value = etiqueta[clave] ?? '';
+    }
+    microsEtiqueta = Object.fromEntries(
+      ['fibra_g', 'azucar_g', 'sodio_mg'].filter((k) => etiqueta[k] != null).map((k) => [k, etiqueta[k]])
+    );
+    if (!$('texto').value.trim() && etiqueta.nombre) $('texto').value = etiqueta.nombre;
+
+    $('guardar-alimento').checked = true;
+    $('guardar-campos').hidden = false;
+    form.querySelector('details.macros').open = true;
+    estado.textContent = 'Etiqueta leída. Revisa los valores y envía.';
+  } catch (err) {
+    limpiarCamposEtiqueta();
+    estado.textContent = `No se pudo leer la etiqueta: ${err.message}`;
+  } finally {
+    boton.disabled = false;
+  }
 });
 
 // Busca un alimento guardado cuyo nombre contenga el texto (sin distinguir mayúsculas).

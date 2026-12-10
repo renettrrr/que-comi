@@ -333,6 +333,27 @@ body {
   color: var(--text);
 }
 .guardar-alimento { margin-top: 0.6rem; }
+.guardar-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+.boton-etiqueta {
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--borde);
+  background: rgba(127, 227, 166, 0.08);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.boton-etiqueta:hover { background: rgba(127, 227, 166, 0.16); }
+.boton-etiqueta:focus-visible { outline: 2px solid var(--verde-claro); outline-offset: 2px; }
+.boton-etiqueta:disabled { opacity: 0.5; cursor: default; }
 .check {
   display: inline-flex;
   align-items: center;
