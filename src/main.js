@@ -8,6 +8,14 @@ const estado = $('estado');
 
 const MACROS = ['calorias', 'proteina_g', 'carbos_g', 'grasa_g'];
 
+let meta = null;
+
+function hoyISO() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 function inicioDelDia() {
   const d = new Date();
   d.setHours(0, 0, 0, 0);
@@ -30,26 +38,81 @@ function render(comidas) {
   $('tot-proteina').textContent = fmt(tot.proteina_g);
   $('tot-carbos').textContent = fmt(tot.carbos_g);
   $('tot-grasa').textContent = fmt(tot.grasa_g);
+  renderBarras(tot);
+
+  const suma = (k) => comidas.reduce((s, c) => s + (Number(c[k]) || 0), 0);
+  $('tot-fibra').textContent = `${fmt(suma('fibra_g'))} g`;
+  $('tot-azucar').textContent = `${fmt(suma('azucar_g'))} g`;
+  $('tot-sodio').textContent = `${fmt(suma('sodio_mg'))} mg`;
 
   lista.replaceChildren(
     ...comidas.map((c) => {
       const li = document.createElement('li');
-      li.className = 'burbuja';
+      li.className = c.fuente === 'ia' ? 'burbuja burbuja-ia' : 'burbuja';
       const texto = document.createElement('p');
       texto.textContent = c.descripcion;
-      const meta = document.createElement('span');
-      meta.className = 'burbuja-meta';
-      const macros = c.calorias != null
-        ? `${fmt(c.calorias)} kcal · P ${fmt(c.proteina_g)} · C ${fmt(c.carbos_g)} · G ${fmt(c.grasa_g)}`
+      const macros = document.createElement('span');
+      macros.className = 'burbuja-macros';
+      macros.textContent = c.calorias != null
+        ? `${fmt(c.calorias)} kcal · P ${fmt(c.proteina_g)}g · C ${fmt(c.carbos_g)}g · G ${fmt(c.grasa_g)}g`
         : 'sin macros';
-      const fuente = c.fuente === 'ia' ? ' · IA' : '';
-      meta.textContent = `${hora(c.fecha_hora)} · ${macros}${fuente}`;
-      li.append(texto, meta);
+      const pie = document.createElement('span');
+      pie.className = 'burbuja-pie';
+      pie.textContent = `${hora(c.fecha_hora)}${c.fuente === 'ia' ? ' · IA' : ''}`;
+      li.append(texto, macros, pie);
       return li;
     })
   );
   $('vacio').hidden = comidas.length > 0;
   lista.lastElementChild?.scrollIntoView({ block: 'end' });
+}
+
+function renderBarras(tot) {
+  for (const tarjeta of document.querySelectorAll('.stat')) {
+    const k = tarjeta.dataset.macro;
+    const barra = tarjeta.querySelector('.barra');
+    const objetivo = Number(meta?.[k]);
+    const conMeta = objetivo > 0;
+    barra.hidden = !conMeta;
+    const pct = conMeta ? Math.round((tot[k] / objetivo) * 100) : 0;
+    tarjeta.querySelector('.stat-pct').textContent = conMeta ? `${pct}%` : '';
+    tarjeta.querySelector('.stat-meta').textContent =
+      k === 'calorias'
+        ? `/ ${conMeta ? fmt(objetivo) + ' ' : ''}kcal`
+        : `${conMeta ? `/ ${fmt(objetivo)}` : ''} g`;
+    tarjeta.classList.toggle('excedido', pct > 100);
+    if (!conMeta) continue;
+
+    const pista = barra.querySelector('.barra-pista');
+    pista.setAttribute('aria-valuenow', Math.min(pct, 100));
+    pista.setAttribute('aria-valuetext', `${pct}%`);
+    barra.querySelector('.barra-relleno').style.width = `${Math.min(pct, 100)}%`;
+  }
+}
+
+function renderPastillaMeta() {
+  const objetivo = Number(meta?.calorias);
+  $('pastilla-meta').classList.toggle('inactiva', !(objetivo > 0));
+  $('meta-texto').textContent = objetivo > 0 ? `Meta activa: ${fmt(objetivo)} kcal` : 'Sin meta activa';
+}
+
+async function cargarMeta() {
+  const { data, error } = await supabase
+    .from('metas')
+    .select('calorias, proteina_g, carbos_g, grasa_g')
+    .lte('vigente_desde', hoyISO())
+    .order('vigente_desde', { ascending: false })
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) {
+    estado.textContent = `Error al cargar la meta: ${error.message}`;
+    renderPastillaMeta();
+    return;
+  }
+  meta = data;
+  renderPastillaMeta();
 }
 
 async function cargarHoy() {
@@ -83,32 +146,107 @@ form.addEventListener('submit', async (e) => {
   }
 
   $('enviar').disabled = true;
+  try {
+    // Macros con los que quedó guardada la comida (para alimentos_custom).
+    let macrosUsados;
+    let aviso = '';
 
-  if (tieneManual) {
-    estado.textContent = 'Guardando…';
-    const { error } = await supabase.from('comidas').insert({ descripcion, fuente: 'custom', ...macrosManual });
-    $('enviar').disabled = false;
-    if (error) {
-      estado.textContent = `Error al guardar: ${error.message}`;
-      return;
+    if (tieneManual) {
+      estado.textContent = 'Guardando…';
+      const { error } = await supabase.from('comidas').insert({ descripcion, fuente: 'custom', ...macrosManual });
+      if (error) {
+        estado.textContent = `Error al guardar: ${error.message}`;
+        return;
+      }
+      macrosUsados = macrosManual;
+    } else {
+      estado.textContent = 'Buscando en tus alimentos…';
+      const { alimento, error: errorBusqueda } = await buscarAlimento(descripcion);
+      if (errorBusqueda) {
+        estado.textContent = `Error al buscar alimentos: ${errorBusqueda.message}`;
+        return;
+      }
+
+      if (alimento) {
+        const macrosAlimento = Object.fromEntries(MACROS.map((k) => [k, alimento[k]]));
+        const { error } = await supabase.from('comidas').insert({ descripcion, fuente: 'custom', ...macrosAlimento });
+        if (error) {
+          estado.textContent = `Error al guardar: ${error.message}`;
+          return;
+        }
+        // Ya existe como alimento: no se vuelve a guardar aunque el checkbox esté marcado.
+        macrosUsados = null;
+        aviso = `Usé tu alimento guardado «${alimento.nombre}».`;
+      } else {
+        estado.textContent = 'Estimando con IA…';
+        const { data, error } = await supabase.functions.invoke('estimar-comida', { body: { descripcion } });
+        if (error || data?.error) {
+          estado.textContent = `Error al estimar: ${error?.message || data?.error}`;
+          return;
+        }
+        macrosUsados = data?.comida;
+      }
     }
-  } else {
-    estado.textContent = 'Estimando con IA…';
-    const { data, error } = await supabase.functions.invoke('estimar-comida', { body: { descripcion } });
-    $('enviar').disabled = false;
-    if (error || data?.error) {
-      estado.textContent = `Error al estimar: ${error?.message || data?.error}`;
-      return;
+
+    if (fd.get('guardar_alimento') && macrosUsados) {
+      const { error } = await supabase.from('alimentos_custom').insert({
+        nombre: fd.get('alimento_nombre').trim() || descripcion,
+        porcion: fd.get('alimento_porcion').trim() || null,
+        ...Object.fromEntries(MACROS.map((k) => [k, macrosUsados[k] ?? null]))
+      });
+      aviso = error
+        ? `La comida se guardó, pero no el alimento: ${error.message}`
+        : 'Comida guardada y alimento agregado a tus alimentos.';
     }
+
+    estado.textContent = aviso;
+    form.reset();
+    $('guardar-campos').hidden = true;
+    $('texto').focus();
+    cargarHoy();
+  } finally {
+    $('enviar').disabled = false;
   }
-
-  estado.textContent = '';
-  form.reset();
-  $('texto').focus();
-  cargarHoy();
 });
+
+$('guardar-alimento').addEventListener('change', (e) => {
+  $('guardar-campos').hidden = !e.target.checked;
+});
+
+// Busca un alimento guardado cuyo nombre contenga el texto (sin distinguir mayúsculas).
+// Si hay varios, prefiere la coincidencia exacta y luego el nombre más corto.
+async function buscarAlimento(texto) {
+  const patron = `%${texto.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  const { data, error } = await supabase
+    .from('alimentos_custom')
+    .select('nombre, calorias, proteina_g, carbos_g, grasa_g')
+    .ilike('nombre', patron)
+    .limit(20);
+  if (error) return { error };
+
+  const t = texto.toLowerCase();
+  const alimento = data.find((a) => a.nombre.toLowerCase() === t)
+    ?? data.sort((a, b) => a.nombre.length - b.nombre.length)[0];
+  return { alimento };
+}
 
 $('fecha').textContent = new Date().toLocaleDateString('es-MX', {
   weekday: 'long', day: 'numeric', month: 'long'
 });
-cargarHoy();
+// El splash dura al menos 1.2 s y como máximo 2 s, aunque los datos tarden más.
+const SPLASH_MIN_MS = 1200;
+const SPLASH_MAX_MS = 2000;
+const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function ocultarSplash() {
+  const splash = $('splash');
+  if (!splash) return;
+  splash.classList.add('oculto');
+  splash.addEventListener('transitionend', () => splash.remove(), { once: true });
+}
+
+const carga = cargarMeta().then(cargarHoy);
+Promise.race([
+  Promise.all([carga, esperar(SPLASH_MIN_MS)]),
+  esperar(SPLASH_MAX_MS)
+]).finally(ocultarSplash);

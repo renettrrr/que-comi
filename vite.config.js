@@ -5,7 +5,8 @@ export default defineConfig({
   plugins: [
     VitePWA({
       registerType: 'autoUpdate',
-      devOptions: { enabled: true },
+      // Apagado en dev: el SW cacheaba el index.html viejo y ocultaba los cambios
+      devOptions: { enabled: false },
       includeAssets: ['icon.svg'],
       manifest: {
         name: '¿Qué comí?',

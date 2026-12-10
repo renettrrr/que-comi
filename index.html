@@ -3,59 +3,166 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#1f7a4d" />
+    <meta name="theme-color" content="#0f1713" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
     <title>¿Qué comí?</title>
+    <style>
+      /* Splash inline para que se pinte antes de que cargue el JS/CSS */
+      .splash {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1.25rem;
+        background: #1f7a4d;
+        color: #fff;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        transition: opacity 0.5s ease;
+      }
+      .splash img { width: 120px; height: 120px; }
+      .splash p { margin: 0; font-size: 1.75rem; font-weight: 700; letter-spacing: -0.01em; }
+      .splash img, .splash p { animation: splash-in 0.6s ease both; }
+      .splash p { animation-delay: 0.15s; }
+      .splash.oculto { opacity: 0; pointer-events: none; }
+      @keyframes splash-in {
+        from { opacity: 0; transform: translateY(8px) scale(0.96); }
+        to { opacity: 1; transform: none; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .splash { transition-duration: 0.01s; }
+        .splash img, .splash p { animation: none; }
+      }
+    </style>
   </head>
   <body>
-    <header class="topbar">
-      <h1>¿Qué comí?</h1>
-      <span id="fecha" class="fecha"></span>
-    </header>
+    <div id="splash" class="splash" role="status" aria-label="Cargando ¿Qué comí?">
+      <img src="/icon.svg" alt="" />
+      <p>¿Qué comí?</p>
+    </div>
 
-    <main>
+    <div class="app">
+      <header class="topbar">
+        <div class="marca">
+          <img src="/icon.svg" alt="" class="marca-logo" width="44" height="44" />
+          <div>
+            <h1>¿Qué comí?</h1>
+            <span id="fecha" class="fecha"></span>
+          </div>
+        </div>
+        <div class="pastilla-meta" id="pastilla-meta">
+          <span class="punto" aria-hidden="true"></span>
+          <span id="meta-texto">Cargando meta…</span>
+        </div>
+      </header>
+
       <section class="dashboard" aria-label="Resumen del día">
-        <div class="stat stat-kcal">
-          <span class="stat-valor" id="tot-calorias">0</span>
-          <span class="stat-label">kcal</span>
+        <div class="stat" data-macro="calorias">
+          <div class="stat-top">
+            <span class="stat-label">Calorías</span>
+            <span class="stat-pct"></span>
+          </div>
+          <div class="stat-cifras">
+            <span class="stat-valor" id="tot-calorias">0</span>
+            <span class="stat-meta"></span>
+          </div>
+          <div class="barra" data-macro="calorias" hidden>
+            <div class="barra-pista" role="progressbar" aria-label="Calorías" aria-valuemin="0" aria-valuemax="100"><div class="barra-relleno"></div></div>
+          </div>
         </div>
-        <div class="stat">
-          <span class="stat-valor" id="tot-proteina">0</span>
-          <span class="stat-label">Proteína (g)</span>
+        <div class="stat" data-macro="proteina_g">
+          <div class="stat-top">
+            <span class="stat-label">Proteína</span>
+            <span class="stat-pct"></span>
+          </div>
+          <div class="stat-cifras">
+            <span class="stat-valor" id="tot-proteina">0</span>
+            <span class="stat-meta"></span>
+          </div>
+          <div class="barra" data-macro="proteina_g" hidden>
+            <div class="barra-pista" role="progressbar" aria-label="Proteína" aria-valuemin="0" aria-valuemax="100"><div class="barra-relleno"></div></div>
+          </div>
         </div>
-        <div class="stat">
-          <span class="stat-valor" id="tot-carbos">0</span>
-          <span class="stat-label">Carbos (g)</span>
+        <div class="stat" data-macro="carbos_g">
+          <div class="stat-top">
+            <span class="stat-label">Carbos</span>
+            <span class="stat-pct"></span>
+          </div>
+          <div class="stat-cifras">
+            <span class="stat-valor" id="tot-carbos">0</span>
+            <span class="stat-meta"></span>
+          </div>
+          <div class="barra" data-macro="carbos_g" hidden>
+            <div class="barra-pista" role="progressbar" aria-label="Carbos" aria-valuemin="0" aria-valuemax="100"><div class="barra-relleno"></div></div>
+          </div>
         </div>
-        <div class="stat">
-          <span class="stat-valor" id="tot-grasa">0</span>
-          <span class="stat-label">Grasa (g)</span>
+        <div class="stat stat-grasa" data-macro="grasa_g">
+          <div class="stat-top">
+            <span class="stat-label">Grasa</span>
+            <span class="stat-pct"></span>
+          </div>
+          <div class="stat-cifras">
+            <span class="stat-valor" id="tot-grasa">0</span>
+            <span class="stat-meta"></span>
+          </div>
+          <div class="barra" data-macro="grasa_g" hidden>
+            <div class="barra-pista" role="progressbar" aria-label="Grasa" aria-valuemin="0" aria-valuemax="100"><div class="barra-relleno"></div></div>
+          </div>
         </div>
       </section>
 
-      <section class="chat" aria-label="Comidas de hoy">
-        <ul id="lista" class="lista"></ul>
-        <p id="vacio" class="vacio">Todavía no registras nada hoy. Escribe abajo lo que comiste.</p>
-      </section>
-    </main>
+      <div class="contenido">
+        <section class="chat" aria-label="Comidas de hoy">
+          <h2 class="seccion-titulo">Hoy</h2>
+          <ul id="lista" class="lista"></ul>
+          <p id="vacio" class="vacio">Todavía no registras nada hoy. Escribe abajo lo que comiste.</p>
+        </section>
 
-    <form id="form" class="composer" autocomplete="off">
-      <details class="macros">
-        <summary>+ macros manuales</summary>
-        <div class="macros-grid">
-          <label>kcal <input type="number" name="calorias" min="0" step="any" inputmode="decimal" /></label>
-          <label>Prot. <input type="number" name="proteina_g" min="0" step="any" inputmode="decimal" /></label>
-          <label>Carbos <input type="number" name="carbos_g" min="0" step="any" inputmode="decimal" /></label>
-          <label>Grasa <input type="number" name="grasa_g" min="0" step="any" inputmode="decimal" /></label>
-        </div>
-      </details>
-      <div class="composer-fila">
-        <input id="texto" name="descripcion" type="text" placeholder="Ej: 2 huevos revueltos con tortilla" required />
-        <button type="submit" id="enviar" aria-label="Guardar">➤</button>
+        <aside class="panel" aria-label="Micronutrientes">
+          <div class="tarjeta">
+            <h2 class="seccion-titulo">Micronutrientes</h2>
+            <dl class="micros">
+              <div><dt>Fibra</dt><dd id="tot-fibra">0 g</dd></div>
+              <div><dt>Azúcar</dt><dd id="tot-azucar">0 g</dd></div>
+              <div><dt>Sodio</dt><dd id="tot-sodio">0 mg</dd></div>
+            </dl>
+          </div>
+        </aside>
+
+        <form id="form" class="composer" autocomplete="off">
+          <details class="macros">
+            <summary>+ macros manuales</summary>
+            <div class="macros-grid">
+              <label>kcal <input type="number" name="calorias" min="0" step="any" inputmode="decimal" /></label>
+              <label>Prot. <input type="number" name="proteina_g" min="0" step="any" inputmode="decimal" /></label>
+              <label>Carbos <input type="number" name="carbos_g" min="0" step="any" inputmode="decimal" /></label>
+              <label>Grasa <input type="number" name="grasa_g" min="0" step="any" inputmode="decimal" /></label>
+            </div>
+            <div class="guardar-alimento">
+              <label class="check">
+                <input type="checkbox" name="guardar_alimento" id="guardar-alimento" />
+                Guardar como alimento para repetir
+              </label>
+              <div class="guardar-campos" id="guardar-campos" hidden>
+                <label>Nombre <input type="text" name="alimento_nombre" placeholder="Igual que la descripción" /></label>
+                <label>Porción <input type="text" name="alimento_porcion" placeholder="Ej: 1 plato" /></label>
+              </div>
+            </div>
+          </details>
+          <div class="composer-fila">
+            <input id="texto" name="descripcion" type="text" placeholder="¿Qué comiste?" aria-label="¿Qué comiste?" required />
+            <button type="submit" id="enviar">Enviar</button>
+          </div>
+          <p id="estado" class="estado" role="status"></p>
+        </form>
       </div>
-      <p id="estado" class="estado" role="status"></p>
-    </form>
+    </div>
 
     <script type="module" src="/src/main.js"></script>
   </body>
