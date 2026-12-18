@@ -3,10 +3,27 @@
 
 const CLAUDE_MODEL = 'claude-haiku-5-5';
 
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+// Orígenes permitidos, separados por comas, en el secreto ALLOWED_ORIGINS
+// (ej. "https://que-comi.vercel.app,http://localhost:5173").
+// Si el secreto no existe se acepta cualquier origen.
+const ORIGENES = (Deno.env.get('ALLOWED_ORIGINS') ?? '')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+function origenPermitido(req: Request) {
+  return ORIGENES.length === 0 || ORIGENES.includes(req.headers.get('Origin') ?? '');
+}
+
+function corsHeaders(req: Request): Record<string, string> {
+  const headers: Record<string, string> = {
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Vary': 'Origin',
+  };
+  if (ORIGENES.length === 0) headers['Access-Control-Allow-Origin'] = '*';
+  else if (origenPermitido(req)) headers['Access-Control-Allow-Origin'] = req.headers.get('Origin')!;
+  return headers;
+}
 
 const TIPOS_IMAGEN = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 // La API acepta imágenes de hasta 5 MB; en base64 eso son ~6.7 M caracteres.
@@ -40,16 +57,20 @@ const ESQUEMA = {
   additionalProperties: false,
 };
 
-function responder(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
-  });
-}
-
 Deno.serve(async (req) => {
+  const cors = corsHeaders(req);
+  const responder = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...cors, 'Content-Type': 'application/json' },
+    });
+
   if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: CORS_HEADERS });
+    return new Response(null, { headers: cors });
+  }
+  // Rechaza antes de llamar a Claude si la petición viene de otro sitio.
+  if (!origenPermitido(req)) {
+    return responder({ error: 'Origen no permitido' }, 403);
   }
 
   try {

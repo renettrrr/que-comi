@@ -8,6 +8,25 @@ const estado = $('estado');
 
 const MACROS = ['calorias', 'proteina_g', 'carbos_g', 'grasa_g'];
 
+// Topes razonables por comida (deben coincidir con los max del HTML).
+const LIMITES = {
+  calorias: { max: 5000, nombre: 'Calorías', unidad: 'kcal' },
+  proteina_g: { max: 500, nombre: 'Proteína', unidad: 'g' },
+  carbos_g: { max: 500, nombre: 'Carbos', unidad: 'g' },
+  grasa_g: { max: 500, nombre: 'Grasa', unidad: 'g' },
+  fibra_g: { max: 500, nombre: 'Fibra', unidad: 'g' },
+  azucar_g: { max: 500, nombre: 'Azúcar', unidad: 'g' },
+  sodio_mg: { max: 20000, nombre: 'Sodio', unidad: 'mg' }
+};
+
+// Regresa un mensaje de error si el valor no es un número entre 0 y el tope.
+function errorDeValor(k, valor) {
+  const { max, nombre, unidad } = LIMITES[k];
+  if (!Number.isFinite(valor) || valor < 0) return `${nombre} debe ser un número igual o mayor a 0.`;
+  if (valor > max) return `${nombre} no puede pasar de ${max.toLocaleString('es-MX')} ${unidad}.`;
+  return null;
+}
+
 let meta = null;
 
 function hoyISO() {
@@ -166,11 +185,18 @@ form.addEventListener('submit', async (e) => {
   const macrosManual = {};
   let tieneManual = false;
   for (const k of MACROS) {
-    const v = fd.get(k);
-    if (v !== '') {
-      macrosManual[k] = Number(v);
-      tieneManual = true;
+    const v = fd.get(k).trim();
+    if (v === '') continue;
+    const valor = Number(v);
+    const error = errorDeValor(k, valor);
+    if (error) {
+      estado.textContent = error;
+      form.querySelector('details.macros').open = true;
+      form.elements[k].focus();
+      return;
     }
+    macrosManual[k] = valor;
+    tieneManual = true;
   }
 
   $('enviar').disabled = true;
@@ -316,8 +342,11 @@ $('foto-etiqueta').addEventListener('change', async (e) => {
     for (const [campo, clave] of Object.entries(CAMPOS_ETIQUETA)) {
       form.elements[campo].value = etiqueta[clave] ?? '';
     }
+    // Los micros no tienen campo en el formulario: se descartan los que salgan de rango.
     microsEtiqueta = Object.fromEntries(
-      ['fibra_g', 'azucar_g', 'sodio_mg'].filter((k) => etiqueta[k] != null).map((k) => [k, etiqueta[k]])
+      ['fibra_g', 'azucar_g', 'sodio_mg']
+        .filter((k) => etiqueta[k] != null && !errorDeValor(k, etiqueta[k]))
+        .map((k) => [k, etiqueta[k]])
     );
     if (!$('texto').value.trim() && etiqueta.nombre) $('texto').value = etiqueta.nombre;
 

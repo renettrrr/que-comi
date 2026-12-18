@@ -2,10 +2,27 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const CLAUDE_MODEL = 'claude-haiku-5-5';
 
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+// Orígenes permitidos, separados por comas, en el secreto ALLOWED_ORIGINS
+// (ej. "https://que-comi.vercel.app,http://localhost:5173").
+// Si el secreto no existe se acepta cualquier origen.
+const ORIGENES = (Deno.env.get('ALLOWED_ORIGINS') ?? '')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+function origenPermitido(req: Request) {
+  return ORIGENES.length === 0 || ORIGENES.includes(req.headers.get('Origin') ?? '');
+}
+
+function corsHeaders(req: Request): Record<string, string> {
+  const headers: Record<string, string> = {
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Vary': 'Origin',
+  };
+  if (ORIGENES.length === 0) headers['Access-Control-Allow-Origin'] = '*';
+  else if (origenPermitido(req)) headers['Access-Control-Allow-Origin'] = req.headers.get('Origin')!;
+  return headers;
+}
 
 const SYSTEM_PROMPT = `Eres un nutriologo. El usuario te describe en texto libre, en espanol, lo que acaba de comer.
 Estima los valores nutricionales totales de esa comida (sumando todo lo que describe): calorias en kcal, proteina_g, carbos_g, grasa_g, fibra_g y azucar_g en gramos, y sodio_mg en miligramos.
@@ -28,8 +45,16 @@ const ESQUEMA = {
 };
 
 Deno.serve(async (req) => {
+  const cors = corsHeaders(req);
   if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: CORS_HEADERS });
+    return new Response(null, { headers: cors });
+  }
+  // Rechaza antes de llamar a Claude si la petición viene de otro sitio.
+  if (!origenPermitido(req)) {
+    return new Response(JSON.stringify({ error: 'Origen no permitido' }), {
+      status: 403,
+      headers: { ...cors, 'Content-Type': 'application/json' },
+    });
   }
 
   try {
@@ -37,7 +62,7 @@ Deno.serve(async (req) => {
     if (!descripcion || typeof descripcion !== 'string') {
       return new Response(JSON.stringify({ error: 'Falta descripcion' }), {
         status: 400,
-        headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+        headers: { ...cors, 'Content-Type': 'application/json' },
       });
     }
 
@@ -45,7 +70,7 @@ Deno.serve(async (req) => {
     if (!apiKey) {
       return new Response(JSON.stringify({ error: 'ANTHROPIC_API_KEY no configurada' }), {
         status: 500,
-        headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+        headers: { ...cors, 'Content-Type': 'application/json' },
       });
     }
 
@@ -73,7 +98,7 @@ Deno.serve(async (req) => {
       const errText = await claudeRes.text();
       return new Response(JSON.stringify({ error: `Error de Claude: ${errText}` }), {
         status: 502,
-        headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+        headers: { ...cors, 'Content-Type': 'application/json' },
       });
     }
 
@@ -81,13 +106,13 @@ Deno.serve(async (req) => {
     if (claudeData.stop_reason === 'refusal') {
       return new Response(JSON.stringify({ error: 'Claude no pudo estimar esta comida' }), {
         status: 422,
-        headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+        headers: { ...cors, 'Content-Type': 'application/json' },
       });
     }
     if (claudeData.stop_reason === 'max_tokens') {
       return new Response(JSON.stringify({ error: 'La respuesta de Claude quedo incompleta' }), {
         status: 502,
-        headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+        headers: { ...cors, 'Content-Type': 'application/json' },
       });
     }
 
@@ -97,7 +122,7 @@ Deno.serve(async (req) => {
     if (!textoRespuesta) {
       return new Response(JSON.stringify({ error: 'Claude no devolvio texto', raw: claudeData }), {
         status: 502,
-        headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+        headers: { ...cors, 'Content-Type': 'application/json' },
       });
     }
 
@@ -107,7 +132,7 @@ Deno.serve(async (req) => {
     } catch {
       return new Response(JSON.stringify({ error: 'Claude no devolvio JSON valido', raw: textoRespuesta }), {
         status: 502,
-        headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+        headers: { ...cors, 'Content-Type': 'application/json' },
       });
     }
 
@@ -135,17 +160,17 @@ Deno.serve(async (req) => {
     if (error) {
       return new Response(JSON.stringify({ error: `Error al guardar: ${error.message}` }), {
         status: 500,
-        headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+        headers: { ...cors, 'Content-Type': 'application/json' },
       });
     }
 
     return new Response(JSON.stringify({ comida: data }), {
-      headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+      headers: { ...cors, 'Content-Type': 'application/json' },
     });
   } catch (e) {
     return new Response(JSON.stringify({ error: String(e) }), {
       status: 500,
-      headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+      headers: { ...cors, 'Content-Type': 'application/json' },
     });
   }
 });
