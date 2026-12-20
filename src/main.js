@@ -1,5 +1,6 @@
 import './style.css';
 import { supabase } from './supabase.js';
+import { iniciarHistorial } from './historial.js';
 
 const $ = (id) => document.getElementById(id);
 const form = $('form');
@@ -29,8 +30,7 @@ function errorDeValor(k, valor) {
 
 let meta = null;
 
-function hoyISO() {
-  const d = new Date();
+function fechaISO(d) {
   const pad = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
@@ -143,16 +143,20 @@ function renderPastillaMeta() {
   $('meta-texto').textContent = objetivo > 0 ? `Meta activa: ${fmt(objetivo)} kcal` : 'Sin meta activa';
 }
 
-async function cargarMeta() {
-  const { data, error } = await supabase
+// Meta vigente en una fecha: la más reciente que ya había empezado ese día.
+function consultarMeta(fecha) {
+  return supabase
     .from('metas')
     .select('calorias, proteina_g, carbos_g, grasa_g')
-    .lte('vigente_desde', hoyISO())
+    .lte('vigente_desde', fecha)
     .order('vigente_desde', { ascending: false })
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();
+}
 
+async function cargarMeta() {
+  const { data, error } = await consultarMeta(fechaISO(new Date()));
   if (error) {
     estado.textContent = `Error al cargar la meta: ${error.message}`;
     renderPastillaMeta();
@@ -378,6 +382,8 @@ async function buscarAlimento(texto) {
     ?? data.sort((a, b) => a.nombre.length - b.nombre.length)[0];
   return { alimento };
 }
+
+iniciarHistorial({ consultarMeta, fechaISO, fmt });
 
 $('fecha').textContent = new Date().toLocaleDateString('es-MX', {
   weekday: 'long', day: 'numeric', month: 'long'

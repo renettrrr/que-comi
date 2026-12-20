@@ -77,6 +77,156 @@ body {
 }
 .pastilla-meta.inactiva .punto { background: var(--muted); box-shadow: none; }
 
+.boton-icono {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 12px;
+  border: 1px solid var(--borde-suave);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  font: inherit;
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.boton-icono[hidden] { display: none; }
+.boton-icono:hover { background: rgba(127, 227, 166, 0.16); }
+.boton-icono:focus-visible { outline: 2px solid var(--verde-claro); outline-offset: 2px; }
+.topbar .pastilla-meta { margin-left: auto; }
+
+/* ---------- Menú: últimos 7 días ---------- */
+html:has(.menu[open]) { overflow: hidden; }
+.menu {
+  width: min(100%, 440px);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: none;
+  border-left: 1px solid var(--borde);
+  color: var(--text);
+  background:
+    radial-gradient(420px 320px at 100% 0%, rgba(31, 122, 77, 0.45), transparent 70%),
+    var(--bg);
+  overscroll-behavior: contain;
+}
+.menu[open] { animation: menu-entra 0.25s ease; }
+.menu::backdrop { background: rgba(0, 0, 0, 0.6); }
+@keyframes menu-entra { from { transform: translateX(100%); } }
+.menu-caja {
+  min-height: 100%;
+  padding: max(1.25rem, env(safe-area-inset-top)) 1rem max(1.25rem, env(safe-area-inset-bottom));
+}
+.menu-barra { display: flex; align-items: center; gap: 0.75rem; }
+.menu-titulo {
+  flex: 1;
+  margin: 0;
+  font-family: var(--font-titulo);
+  font-size: 1.25rem;
+  letter-spacing: -0.01em;
+}
+.menu-titulo::first-letter { text-transform: uppercase; }
+
+.dias {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.dias[hidden] { display: none; }
+.dia {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.1rem;
+  border-radius: 16px;
+  border: 1px solid rgba(127, 227, 166, 0.18);
+  background: rgba(127, 227, 166, 0.08);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.dia:hover { background: rgba(127, 227, 166, 0.16); }
+.dia:focus-visible { outline: 2px solid var(--verde-claro); outline-offset: 2px; }
+.dia-kcal { font-family: var(--font-titulo); font-weight: 600; font-variant-numeric: tabular-nums; }
+.dia-vacio { background: transparent; border-color: var(--borde-suave); color: var(--muted); }
+.dia-vacio .dia-kcal { font-weight: 400; font-size: 0.85rem; }
+
+/* Barras del día; la de proteína es más ancha */
+.grafica {
+  display: grid;
+  grid-template-columns: 1.8fr 1fr 1fr 1fr;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+  padding: 1.25rem 1rem;
+  border-radius: 20px;
+  border: 1px solid var(--borde);
+  background: linear-gradient(160deg, rgba(31, 122, 77, 0.25), rgba(15, 23, 19, 0.6));
+  box-shadow: 0 0 40px -12px rgba(31, 122, 77, 0.6);
+}
+.col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.col-pct { height: 1.4rem; line-height: 1.4rem; font-family: var(--font-titulo); font-size: 0.8rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.col-pista {
+  position: relative;
+  width: 100%;
+  height: min(44dvh, 300px);
+  margin: 0.6rem 0 0.8rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+}
+.col-barra {
+  position: absolute;
+  inset: auto 0 0;
+  border-radius: 12px;
+  background: linear-gradient(to top, #55645c, #8fa398);
+  animation: barra-crece 0.6s ease-out;
+}
+@keyframes barra-crece { from { height: 0; } }
+.col-meta {
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  border-top: 2px dashed #fff;
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 2px rgba(0, 0, 0, 0.8));
+  transform: translateY(50%);
+}
+.col-nombre { line-height: 1.1rem; font-size: 0.75rem; color: var(--muted); }
+.col-valor { margin-top: 0.2rem; font-family: var(--font-titulo); font-size: 1rem; font-weight: 700; }
+.col-valor small { font-size: 0.65rem; font-weight: 500; color: var(--muted); }
+.col-objetivo { font-size: 0.7rem; color: var(--muted); }
+
+.col-principal .col-pct { font-size: 1.1rem; color: var(--text); }
+.col-principal .col-nombre { color: var(--text); font-weight: 600; }
+.col-principal .col-valor { font-size: 1.6rem; line-height: 1.1; }
+
+.cumplida .col-pct { color: var(--verde-claro); }
+.cumplida .col-barra {
+  background: linear-gradient(to top, var(--verde), #45bd7c);
+  box-shadow: 0 0 18px 1px rgba(127, 227, 166, 0.5);
+}
+
+.leyenda { display: flex; align-items: center; gap: 0.5rem; margin: 0.9rem 0 0; font-size: 0.75rem; color: var(--muted); }
+.leyenda-linea { width: 22px; border-top: 2px dashed currentColor; }
+
 /* ---------- Tarjetas de macros ---------- */
 .dashboard {
   display: grid;
@@ -440,6 +590,10 @@ body {
 }
 
 @media (max-width: 600px) {
+  /* Logo y ☰ en la primera fila; la meta baja a la segunda */
+  .topbar { gap: 0.75rem; }
+  .topbar .pastilla-meta { order: 1; margin-left: 0; }
+  .menu { border-left: none; }
   .macros-grid { grid-template-columns: repeat(2, 1fr); }
   .boton-etiqueta { padding: 0.5rem 1rem; }
 }
@@ -452,4 +606,5 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .barra-relleno { transition: none; }
+  .menu[open], .col-barra { animation: none; }
 }

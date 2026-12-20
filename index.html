@@ -60,6 +60,7 @@
           <span class="punto" aria-hidden="true"></span>
           <span id="meta-texto">Cargando meta…</span>
         </div>
+        <button type="button" class="boton-icono abrir-menu" id="abrir-menu" aria-label="Ver últimos 7 días" aria-haspopup="dialog">☰</button>
       </header>
 
       <section class="dashboard" aria-label="Resumen del día">
@@ -167,6 +168,19 @@
         </form>
       </div>
     </div>
+
+    <dialog id="menu" class="menu" aria-labelledby="menu-titulo">
+      <div class="menu-caja">
+        <div class="menu-barra">
+          <button type="button" class="boton-icono" id="menu-volver" aria-label="Volver a la lista" hidden>‹</button>
+          <h2 id="menu-titulo" class="menu-titulo">Últimos 7 días</h2>
+          <button type="button" class="boton-icono" id="menu-cerrar" aria-label="Cerrar">✕</button>
+        </div>
+        <p id="historial-estado" class="estado" role="status"></p>
+        <ul id="historial-lista" class="dias"></ul>
+        <div id="historial-detalle" hidden></div>
+      </div>
+    </dialog>
 
     <script type="module" src="/src/main.js"></script>
   </body>
