@@ -509,8 +509,14 @@ html:has(.menu[open]) { overflow: hidden; }
 }
 .burbuja { position: relative; }
 .burbuja p { margin: 0; padding-right: 1.5rem; overflow-wrap: anywhere; line-height: 1.35; }
-.burbuja { cursor: pointer; transition: border-color 0.15s ease; }
-.burbuja:hover { border-color: rgba(127, 227, 166, 0.55); }
+/* Mantener presionado abre el menú: sin selección de texto ni menú del sistema */
+.burbuja {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.burbuja-activa { border-color: var(--verde-claro); transform: scale(0.98); }
 .burbuja-texto {
   padding: 0;
   border: none;
@@ -519,7 +525,9 @@ html:has(.menu[open]) { overflow: hidden; }
   font: inherit;
   text-align: left;
   overflow-wrap: anywhere;
-  cursor: pointer;
+  cursor: inherit;
+  -webkit-user-select: none;
+  user-select: none;
 }
 .burbuja-texto:focus-visible { outline: 2px solid var(--verde-claro); outline-offset: 3px; border-radius: 4px; }
 .burbuja-borrar {
@@ -558,6 +566,38 @@ html:has(.menu[open]) { overflow: hidden; }
   color: rgba(236, 243, 238, 0.55);
 }
 .vacio { color: var(--muted); margin: 1.5rem 0; }
+
+/* Menú flotante de una comida */
+.menu-comida {
+  position: fixed;
+  z-index: 10;
+  min-width: 160px;
+  padding: 0.35rem;
+  border-radius: 16px;
+  border: 1px solid var(--borde);
+  background: #15211b;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 40px -12px rgba(127, 227, 166, 0.5);
+  animation: menu-comida-entra 0.12s ease-out;
+}
+.menu-comida[hidden] { display: none; }
+@keyframes menu-comida-entra { from { opacity: 0; transform: scale(0.92); } }
+.menu-comida button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.9rem;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.menu-comida button:hover { background: rgba(127, 227, 166, 0.16); }
+.menu-comida button:focus-visible { outline: 2px solid var(--verde-claro); outline-offset: -2px; }
 
 /* ---------- Panel lateral ---------- */
 .tarjeta {
@@ -807,5 +847,6 @@ html:has(.menu[open]) { overflow: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
   .barra-relleno { transition: none; }
-  .menu[open], .col-barra { animation: none; }
+  .menu[open], .col-barra, .menu-comida { animation: none; }
+  .burbuja { transition: none; }
 }

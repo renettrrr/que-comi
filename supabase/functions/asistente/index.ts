@@ -39,7 +39,8 @@ Cómo funciona la app:
 - Guardar un alimento para repetir: abrir "+ macros manuales", marcar "Guardar como alimento para repetir", opcionalmente poner nombre y porción, y enviar la comida. Funciona con macros manuales o estimados por la IA. Después basta escribir su nombre.
 - Leer etiqueta: dentro de "+ macros manuales", el botón "📷 Leer etiqueta" toma una foto de la tabla nutrimental y llena los campos; hay que revisarlos antes de enviar.
 - Otra fecha u hora: el botón "🕒 Ahora", arriba del campo de texto.
-- Editar: tocar la burbuja de la comida en la lista "Hoy", cambiar los datos y tocar Guardar.
+- Editar: en la lista "Hoy", mantener presionada la burbuja de la comida (en computadora, clic derecho), elegir "Editar", cambiar los datos y tocar Guardar.
+- Copiar: en ese mismo menú, "Copiar" copia el texto de la descripción.
 - Borrar: la ✕ de la burbuja en la lista "Hoy".
 - Historial: el menú ☰ muestra los últimos 7 días; al tocar un día se ven sus barras contra la meta de esa fecha y el botón "+ Agregar comida de este día".
 - Ver todo: en el menú ☰, "📋 Ver todo lo registrado" abre una tabla con todas las comidas (fecha, descripción, kcal, P, C y G). Es solo para consultar.

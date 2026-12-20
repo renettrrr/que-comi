@@ -1,4 +1,5 @@
 import './style.css';
+import { iniciarMenuComida } from './menu-comida.js';
 import { iniciarRegistros } from './registros.js';
 import { supabase } from './supabase.js';
 import { iniciarAyuda } from './ayuda.js';
@@ -91,7 +92,7 @@ function render(comidas, { scroll = true } = {}) {
       const texto = document.createElement('button');
       texto.type = 'button';
       texto.className = 'burbuja-texto';
-      texto.title = 'Editar';
+      texto.setAttribute('aria-haspopup', 'menu');
       texto.textContent = c.descripcion;
       parrafo.append(texto);
       const macros = document.createElement('span');
@@ -119,13 +120,7 @@ function render(comidas, { scroll = true } = {}) {
 
 lista.addEventListener('click', async (e) => {
   const boton = e.target.closest('.burbuja-borrar');
-  if (!boton) {
-    // Tocar cualquier otra parte de la burbuja abre la edición.
-    const id = e.target.closest('.burbuja')?.dataset.id;
-    const elegida = comidasHoy.find((c) => c.id === id);
-    if (elegida) editarComida(elegida);
-    return;
-  }
+  if (!boton) return;
   const comida = comidasHoy.find((c) => c.id === boton.dataset.id);
   if (!comida || !confirm(`¿Eliminar «${comida.descripcion}»?`)) return;
 
@@ -139,6 +134,13 @@ lista.addEventListener('click', async (e) => {
   estado.textContent = '';
   if (editando?.id === comida.id) limpiarFormulario();
   render(comidasHoy.filter((c) => c.id !== comida.id), { scroll: false });
+});
+
+iniciarMenuComida({
+  lista,
+  buscar: (id) => comidasHoy.find((c) => c.id === id),
+  editar: (comida) => editarComida(comida),
+  avisar: (mensaje) => { estado.textContent = mensaje; }
 });
 
 function renderBarras(tot) {
