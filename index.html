@@ -148,6 +148,17 @@
             <span id="editando-texto"></span>
             <button type="button" class="chip" id="cancelar-edicion">Cancelar</button>
           </div>
+          <div class="fecha-fila">
+            <button type="button" class="chip" id="fecha-abrir" aria-label="Fecha: ahora. Cambiar fecha y hora">🕒 Ahora</button>
+            <div class="fecha-campo" id="fecha-campo" hidden>
+              <input type="datetime-local" id="fecha-hora" aria-label="Fecha y hora de la comida" />
+              <button type="button" class="chip" id="fecha-ahora">Usar ahora</button>
+            </div>
+          </div>
+          <div class="composer-fila">
+            <input id="texto" name="descripcion" type="text" placeholder="¿Qué comiste?" aria-label="¿Qué comiste?" required />
+            <button type="submit" id="enviar">Enviar</button>
+          </div>
           <details class="macros">
             <summary>+ macros manuales</summary>
             <div class="macros-grid">
@@ -171,17 +182,6 @@
               </div>
             </div>
           </details>
-          <div class="fecha-fila">
-            <button type="button" class="chip" id="fecha-abrir" aria-label="Fecha: ahora. Cambiar fecha y hora">🕒 Ahora</button>
-            <div class="fecha-campo" id="fecha-campo" hidden>
-              <input type="datetime-local" id="fecha-hora" aria-label="Fecha y hora de la comida" />
-              <button type="button" class="chip" id="fecha-ahora">Usar ahora</button>
-            </div>
-          </div>
-          <div class="composer-fila">
-            <input id="texto" name="descripcion" type="text" placeholder="¿Qué comiste?" aria-label="¿Qué comiste?" required />
-            <button type="submit" id="enviar">Enviar</button>
-          </div>
           <p id="estado" class="estado" role="status"></p>
         </form>
       </div>

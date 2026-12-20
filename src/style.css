@@ -721,7 +721,7 @@ html:has(.menu[open]) { overflow: hidden; }
 .fecha-campo input:focus-visible { outline: 2px solid var(--verde-claro); outline-offset: 2px; }
 
 /* "+ macros manuales": al abrirse se vuelve una tarjeta propia */
-.macros { margin-bottom: 0.6rem; font-size: 0.8rem; color: var(--muted); }
+.macros { margin-top: 0.6rem; font-size: 0.8rem; color: var(--muted); }
 .macros summary { cursor: pointer; width: fit-content; padding: 0.2rem 0; }
 .macros[open] {
   padding: 0.75rem 1rem 1rem;

@@ -436,8 +436,14 @@ form.addEventListener('submit', async (e) => {
   }
 });
 
+// Los macros manuales se abren hacia abajo: se baja la página para que se vean.
+form.querySelector('details.macros').addEventListener('toggle', (e) => {
+  if (e.target.open) mostrarFormulario();
+});
+
 $('guardar-alimento').addEventListener('change', (e) => {
   $('guardar-campos').hidden = !e.target.checked;
+  if (e.target.checked) mostrarFormulario();
 });
 
 // ---------- Leer etiqueta nutrimental desde una foto ----------
@@ -524,6 +530,7 @@ $('foto-etiqueta').addEventListener('change', async (e) => {
     $('guardar-campos').hidden = false;
     form.querySelector('details.macros').open = true;
     estado.textContent = 'Etiqueta leída. Revisa los valores y envía.';
+    mostrarFormulario();
   } catch (err) {
     limpiarCamposEtiqueta();
     estado.textContent = `No se pudo leer la etiqueta: ${err.message}`;
