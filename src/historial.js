@@ -26,8 +26,9 @@ export function formatoFecha(iso, opciones) {
 
 // Menú ☰: lista de los últimos 7 días y detalle de cada uno con sus barras.
 // consultarMeta(fecha) regresa { data, error } con la meta vigente en esa fecha.
+// cargarRegistros() llena la tabla de todas las comidas.
 // agregarEnDia(fecha) prepara el formulario para registrar una comida de ese día.
-export function iniciarHistorial({ consultarMeta, fechaISO, fmt, agregarEnDia }) {
+export function iniciarHistorial({ consultarMeta, fechaISO, fmt, agregarEnDia, cargarRegistros }) {
   const menu = $('menu');
   const lista = $('historial-lista');
   const detalle = $('historial-detalle');
@@ -35,6 +36,7 @@ export function iniciarHistorial({ consultarMeta, fechaISO, fmt, agregarEnDia })
   const volver = $('menu-volver');
   const titulo = $('menu-titulo');
   const ayuda = $('ayuda');
+  const registros = $('registros');
   const pie = $('menu-pie');
 
   // Cambia con cada navegación; una respuesta vieja que llegue tarde se ignora.
@@ -54,6 +56,7 @@ export function iniciarHistorial({ consultarMeta, fechaISO, fmt, agregarEnDia })
     turno++;
     detalle.hidden = true;
     ayuda.hidden = true;
+    registros.hidden = true;
     volver.hidden = true;
     lista.hidden = false;
     pie.hidden = false;
@@ -64,15 +67,26 @@ export function iniciarHistorial({ consultarMeta, fechaISO, fmt, agregarEnDia })
     botonAbierto = null;
   }
 
-  function abrirAyuda() {
+  function abrirSeccion(seccion, nombre, boton) {
     turno++;
-    botonAbierto = $('abrir-ayuda');
+    botonAbierto = boton;
     lista.hidden = true;
     pie.hidden = true;
     volver.hidden = false;
-    ayuda.hidden = false;
-    titulo.textContent = 'Ayuda';
+    seccion.hidden = false;
+    titulo.textContent = nombre;
     aviso.textContent = '';
+    menu.scrollTop = 0;
+  }
+
+  function abrirRegistros() {
+    abrirSeccion(registros, 'Todo lo registrado', $('abrir-registros'));
+    volver.focus();
+    cargarRegistros();
+  }
+
+  function abrirAyuda() {
+    abrirSeccion(ayuda, 'Ayuda', $('abrir-ayuda'));
     $('ayuda-texto').focus({ preventScroll: true });
     // Si ya había conversación, se retoma en lo último.
     menu.scrollTop = menu.scrollHeight;
@@ -199,6 +213,7 @@ export function iniciarHistorial({ consultarMeta, fechaISO, fmt, agregarEnDia })
     cargarLista();
   });
   $('menu-cerrar').addEventListener('click', () => menu.close());
+  $('abrir-registros').addEventListener('click', abrirRegistros);
   $('abrir-ayuda').addEventListener('click', abrirAyuda);
   volver.addEventListener('click', () => {
     // Si se salió antes de que cargaran los días, se vuelven a pedir.

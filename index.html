@@ -191,6 +191,24 @@
         <ul id="historial-lista" class="dias"></ul>
         <div id="historial-detalle" hidden></div>
 
+        <section id="registros" aria-label="Todas las comidas registradas" hidden>
+          <table id="registros-tabla" class="registros" hidden>
+            <thead>
+              <tr>
+                <th scope="col">Fecha</th>
+                <th scope="col">Comida</th>
+                <th scope="col" class="reg-num">kcal</th>
+                <th scope="col" class="reg-num"><abbr title="Proteína (g)">P</abbr></th>
+                <th scope="col" class="reg-num"><abbr title="Carbos (g)">C</abbr></th>
+                <th scope="col" class="reg-num"><abbr title="Grasa (g)">G</abbr></th>
+              </tr>
+            </thead>
+            <tbody id="registros-cuerpo"></tbody>
+          </table>
+          <p id="registros-estado" class="estado" role="status"></p>
+          <button type="button" class="registros-mas" id="registros-mas" hidden>Cargar más</button>
+        </section>
+
         <section id="ayuda" class="ayuda" aria-label="Chat de ayuda" hidden>
           <p class="ayuda-intro">Pregúntame cómo usar la app o dudas de nutrición. Por ejemplo: «¿cómo edito una comida?» o «¿cuánta proteína me falta hoy?»</p>
           <ul id="ayuda-mensajes" class="mensajes" role="log"></ul>
@@ -203,6 +221,7 @@
         </section>
 
         <footer id="menu-pie" class="menu-pie">
+          <button type="button" class="dia" id="abrir-registros">📋 Ver todo lo registrado</button>
           <button type="button" class="dia" id="abrir-ayuda">💬 Ayuda</button>
           <p class="credito">App diseñada por René T.</p>
         </footer>

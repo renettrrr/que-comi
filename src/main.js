@@ -1,4 +1,5 @@
 import './style.css';
+import { iniciarRegistros } from './registros.js';
 import { supabase } from './supabase.js';
 import { iniciarAyuda } from './ayuda.js';
 import { formatoFecha, iniciarHistorial } from './historial.js';
@@ -523,9 +524,27 @@ async function buscarAlimento(texto) {
   return { alimento };
 }
 
-iniciarHistorial({ consultarMeta, fechaISO, fmt, agregarEnDia });
+iniciarHistorial({ consultarMeta, fechaISO, fmt, agregarEnDia, cargarRegistros: iniciarRegistros({ fmt }) });
+
+// Últimas comidas para que el asistente pueda revisarlas, con la hora local.
+async function ultimasComidas() {
+  const { data, error } = await supabase
+    .from('comidas')
+    .select('fecha_hora, descripcion, fuente, calorias, proteina_g, carbos_g, grasa_g')
+    .order('fecha_hora', { ascending: false })
+    .limit(30);
+  if (error) return null;
+  return data.map(({ fecha_hora, ...c }) => ({
+    ...c,
+    fecha: fechaHoraLocal(new Date(fecha_hora)).replace('T', ' ')
+  }));
+}
+
 iniciarAyuda({
-  contextoHoy: () => (hoyCargado ? { totales: totalesHoy(), meta } : null),
+  contexto: async () => ({
+    hoy: hoyCargado ? { totales: totalesHoy(), meta } : null,
+    comidas: await ultimasComidas()
+  }),
   mensajeDeError
 });
 
