@@ -120,6 +120,8 @@ html:has(.menu[open]) { overflow: hidden; }
 .menu::backdrop { background: rgba(0, 0, 0, 0.6); }
 @keyframes menu-entra { from { transform: translateX(100%); } }
 .menu-caja {
+  display: flex;
+  flex-direction: column;
   min-height: 100%;
   padding: max(1.25rem, env(safe-area-inset-top)) 1rem max(1.25rem, env(safe-area-inset-bottom));
 }
@@ -163,6 +165,54 @@ html:has(.menu[open]) { overflow: hidden; }
 .dia-kcal { font-family: var(--font-titulo); font-weight: 600; font-variant-numeric: tabular-nums; }
 .dia-vacio { background: transparent; border-color: var(--borde-suave); color: var(--muted); }
 .dia-vacio .dia-kcal { font-weight: 400; font-size: 0.85rem; }
+
+/* Pie del menú: ayuda y crédito, hasta abajo */
+.menu-pie { margin-top: auto; padding-top: 1.5rem; }
+.menu-pie[hidden] { display: none; }
+.credito { margin: 1rem 0 0; text-align: center; font-size: 0.7rem; color: var(--muted); }
+
+/* ---------- Chat de ayuda ---------- */
+.ayuda { flex: 1; display: flex; flex-direction: column; }
+.ayuda[hidden] { display: none; }
+.ayuda-intro { margin: 0.5rem 0 1rem; font-size: 0.85rem; line-height: 1.45; color: var(--muted); }
+.ayuda .composer { margin-top: auto; }
+.menu-caja:has(.ayuda:not([hidden])) { padding-top: 0; padding-bottom: 0; }
+/* Volver y cerrar quedan a la mano aunque la conversación sea larga */
+.menu-caja:has(.ayuda:not([hidden])) .menu-barra {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: max(1.25rem, env(safe-area-inset-top)) 0 0.75rem;
+  background: var(--bg);
+}
+.mensajes {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+.mensaje {
+  scroll-margin-top: calc(5.5rem + env(safe-area-inset-top)); /* libra la barra fija */
+  max-width: 88%;
+  padding: 0.75rem 1rem;
+  border-radius: 18px 18px 18px 4px;
+  border: 1px solid var(--borde-suave);
+  background: rgba(255, 255, 255, 0.06);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.mensaje-mio {
+  align-self: flex-end;
+  border-radius: 18px 18px 4px 18px;
+  border-color: rgba(127, 227, 166, 0.3);
+  background: linear-gradient(135deg, #1f7a4d, #155433);
+}
+.mensaje-espera { color: var(--muted); }
+.mensaje-error { border-color: rgba(255, 122, 89, 0.4); color: var(--exceso); }
 
 /* Barras del día; la de proteína es más ancha */
 .grafica {

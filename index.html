@@ -190,6 +190,22 @@
         <p id="historial-estado" class="estado" role="status"></p>
         <ul id="historial-lista" class="dias"></ul>
         <div id="historial-detalle" hidden></div>
+
+        <section id="ayuda" class="ayuda" aria-label="Chat de ayuda" hidden>
+          <p class="ayuda-intro">Pregúntame cómo usar la app o dudas de nutrición. Por ejemplo: «¿cómo edito una comida?» o «¿cuánta proteína me falta hoy?»</p>
+          <ul id="ayuda-mensajes" class="mensajes" role="log"></ul>
+          <form id="ayuda-form" class="composer" autocomplete="off">
+            <div class="composer-fila">
+              <input id="ayuda-texto" type="text" maxlength="1000" placeholder="Escribe tu pregunta" aria-label="Escribe tu pregunta" required />
+              <button type="submit" id="ayuda-enviar">Enviar</button>
+            </div>
+          </form>
+        </section>
+
+        <footer id="menu-pie" class="menu-pie">
+          <button type="button" class="dia" id="abrir-ayuda">💬 Ayuda</button>
+          <p class="credito">App diseñada por René T.</p>
+        </footer>
       </div>
     </dialog>
 

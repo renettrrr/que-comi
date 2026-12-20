@@ -1,5 +1,6 @@
 import './style.css';
 import { supabase } from './supabase.js';
+import { iniciarAyuda } from './ayuda.js';
 import { formatoFecha, iniciarHistorial } from './historial.js';
 
 const $ = (id) => document.getElementById(id);
@@ -59,11 +60,15 @@ function hora(iso) {
 
 // Comidas de hoy en memoria, para poder quitar una sin volver a consultar.
 let comidasHoy = [];
+let hoyCargado = false;
+
+function totalesHoy() {
+  return Object.fromEntries(MACROS.map((k) => [k, comidasHoy.reduce((s, c) => s + (Number(c[k]) || 0), 0)]));
+}
 
 function render(comidas, { scroll = true } = {}) {
   comidasHoy = comidas;
-  const tot = Object.fromEntries(MACROS.map((k) => [k, 0]));
-  for (const c of comidas) for (const k of MACROS) tot[k] += Number(c[k]) || 0;
+  const tot = totalesHoy();
 
   $('tot-calorias').textContent = fmt(tot.calorias);
   $('tot-proteina').textContent = fmt(tot.proteina_g);
@@ -199,6 +204,7 @@ async function cargarHoy() {
     estado.textContent = `Error al cargar: ${error.message}`;
     return;
   }
+  hoyCargado = true;
   render(data);
 }
 
@@ -518,6 +524,10 @@ async function buscarAlimento(texto) {
 }
 
 iniciarHistorial({ consultarMeta, fechaISO, fmt, agregarEnDia });
+iniciarAyuda({
+  contextoHoy: () => (hoyCargado ? { totales: totalesHoy(), meta } : null),
+  mensajeDeError
+});
 
 $('fecha').textContent = new Date().toLocaleDateString('es-MX', {
   weekday: 'long', day: 'numeric', month: 'long'

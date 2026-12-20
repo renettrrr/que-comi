@@ -34,6 +34,8 @@ export function iniciarHistorial({ consultarMeta, fechaISO, fmt, agregarEnDia })
   const aviso = $('historial-estado');
   const volver = $('menu-volver');
   const titulo = $('menu-titulo');
+  const ayuda = $('ayuda');
+  const pie = $('menu-pie');
 
   // Cambia con cada navegación; una respuesta vieja que llegue tarde se ignora.
   let turno = 0;
@@ -51,12 +53,29 @@ export function iniciarHistorial({ consultarMeta, fechaISO, fmt, agregarEnDia })
   function mostrarLista() {
     turno++;
     detalle.hidden = true;
+    ayuda.hidden = true;
     volver.hidden = true;
     lista.hidden = false;
+    pie.hidden = false;
     titulo.textContent = 'Últimos 7 días';
     aviso.textContent = '';
+    menu.scrollTop = 0;
     botonAbierto?.focus();
     botonAbierto = null;
+  }
+
+  function abrirAyuda() {
+    turno++;
+    botonAbierto = $('abrir-ayuda');
+    lista.hidden = true;
+    pie.hidden = true;
+    volver.hidden = false;
+    ayuda.hidden = false;
+    titulo.textContent = 'Ayuda';
+    aviso.textContent = '';
+    $('ayuda-texto').focus({ preventScroll: true });
+    // Si ya había conversación, se retoma en lo último.
+    menu.scrollTop = menu.scrollHeight;
   }
 
   async function cargarLista() {
@@ -100,6 +119,7 @@ export function iniciarHistorial({ consultarMeta, fechaISO, fmt, agregarEnDia })
     const mio = ++turno;
     botonAbierto = boton;
     lista.hidden = true;
+    pie.hidden = true;
     volver.hidden = false;
     volver.focus();
     detalle.hidden = false;
@@ -179,7 +199,12 @@ export function iniciarHistorial({ consultarMeta, fechaISO, fmt, agregarEnDia })
     cargarLista();
   });
   $('menu-cerrar').addEventListener('click', () => menu.close());
-  volver.addEventListener('click', mostrarLista);
+  $('abrir-ayuda').addEventListener('click', abrirAyuda);
+  volver.addEventListener('click', () => {
+    // Si se salió antes de que cargaran los días, se vuelven a pedir.
+    if (lista.childElementCount) mostrarLista();
+    else cargarLista();
+  });
   // Clic en el fondo oscuro (el contenido vive dentro de .menu-caja).
   menu.addEventListener('click', (e) => {
     if (e.target === menu) menu.close();
