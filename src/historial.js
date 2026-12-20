@@ -20,13 +20,14 @@ function crear(tag, clase, texto) {
 }
 
 // A mediodía, para que la zona horaria nunca cambie el día.
-function formatoFecha(iso, opciones) {
+export function formatoFecha(iso, opciones) {
   return new Date(`${iso}T12:00:00`).toLocaleDateString('es-MX', opciones).replace(',', '');
 }
 
 // Menú ☰: lista de los últimos 7 días y detalle de cada uno con sus barras.
 // consultarMeta(fecha) regresa { data, error } con la meta vigente en esa fecha.
-export function iniciarHistorial({ consultarMeta, fechaISO, fmt }) {
+// agregarEnDia(fecha) prepara el formulario para registrar una comida de ese día.
+export function iniciarHistorial({ consultarMeta, fechaISO, fmt, agregarEnDia }) {
   const menu = $('menu');
   const lista = $('historial-lista');
   const detalle = $('historial-detalle');
@@ -113,10 +114,10 @@ export function iniciarHistorial({ consultarMeta, fechaISO, fmt }) {
       return;
     }
     aviso.textContent = meta ? '' : 'No había una meta vigente ese día.';
-    renderDetalle(resumen, meta);
+    renderDetalle(fecha, resumen, meta);
   }
 
-  function renderDetalle(resumen, meta) {
+  function renderDetalle(fecha, resumen, meta) {
     const macros = BARRAS.map((b) => {
       const valor = Number(resumen?.[`total_${b.k}`]) || 0;
       const objetivo = Number(meta?.[b.k]) || 0;
@@ -163,7 +164,14 @@ export function iniciarHistorial({ consultarMeta, fechaISO, fmt }) {
 
     const leyenda = crear('p', 'leyenda');
     leyenda.append(crear('span', 'leyenda-linea'), 'Meta vigente ese día');
-    detalle.replaceChildren(grafica, leyenda);
+
+    const agregar = crear('button', 'agregar-dia', '+ Agregar comida de este día');
+    agregar.type = 'button';
+    agregar.addEventListener('click', () => {
+      menu.close();
+      agregarEnDia(fecha);
+    });
+    detalle.replaceChildren(grafica, leyenda, agregar);
   }
 
   $('abrir-menu').addEventListener('click', () => {

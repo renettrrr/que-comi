@@ -58,9 +58,17 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { descripcion } = await req.json();
+    const { descripcion, fecha_hora } = await req.json();
     if (!descripcion || typeof descripcion !== 'string') {
       return new Response(JSON.stringify({ error: 'Falta descripcion' }), {
+        status: 400,
+        headers: { ...cors, 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Opcional: para registrar una comida de otro momento. Sin ella, la tabla usa now().
+    if (fecha_hora != null && (typeof fecha_hora !== 'string' || Number.isNaN(Date.parse(fecha_hora)))) {
+      return new Response(JSON.stringify({ error: 'fecha_hora no es una fecha valida' }), {
         status: 400,
         headers: { ...cors, 'Content-Type': 'application/json' },
       });
@@ -146,6 +154,7 @@ Deno.serve(async (req) => {
       .insert({
         descripcion,
         fuente: 'ia',
+        ...(fecha_hora ? { fecha_hora: new Date(fecha_hora).toISOString() } : {}),
         calorias: macros.calorias ?? null,
         proteina_g: macros.proteina_g ?? null,
         carbos_g: macros.carbos_g ?? null,

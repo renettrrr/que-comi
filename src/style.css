@@ -224,6 +224,23 @@ html:has(.menu[open]) { overflow: hidden; }
   box-shadow: 0 0 18px 1px rgba(127, 227, 166, 0.5);
 }
 
+.agregar-dia {
+  width: 100%;
+  margin-top: 1.25rem;
+  padding: 0.9rem 1.2rem;
+  border: none;
+  border-radius: 999px;
+  background: var(--verde);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 0 30px -8px rgba(127, 227, 166, 0.6);
+  transition: background 0.2s ease;
+}
+.agregar-dia:hover { background: #24905b; }
+.agregar-dia:focus-visible { outline: 2px solid var(--verde-claro); outline-offset: 2px; }
+
 .leyenda { display: flex; align-items: center; gap: 0.5rem; margin: 0.9rem 0 0; font-size: 0.75rem; color: var(--muted); }
 .leyenda-linea { width: 22px; border-top: 2px dashed currentColor; }
 
@@ -364,6 +381,19 @@ html:has(.menu[open]) { overflow: hidden; }
 }
 .burbuja { position: relative; }
 .burbuja p { margin: 0; padding-right: 1.5rem; overflow-wrap: anywhere; line-height: 1.35; }
+.burbuja { cursor: pointer; transition: border-color 0.15s ease; }
+.burbuja:hover { border-color: rgba(127, 227, 166, 0.55); }
+.burbuja-texto {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.burbuja-texto:focus-visible { outline: 2px solid var(--verde-claro); outline-offset: 3px; border-radius: 4px; }
 .burbuja-borrar {
   position: absolute;
   top: 0.45rem;
@@ -476,6 +506,49 @@ html:has(.menu[open]) { overflow: hidden; }
 .composer button:hover { background: #24905b; }
 .composer button:focus-visible { outline: 2px solid var(--verde-claro); outline-offset: 2px; }
 .composer button:disabled { opacity: 0.5; cursor: default; }
+
+/* Botones secundarios del formulario */
+.composer .chip {
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--borde-suave);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+.composer .chip:hover { background: rgba(127, 227, 166, 0.16); }
+.composer [hidden] { display: none; }
+
+.editando {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.6rem;
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  border-radius: 16px;
+  border: 1px solid var(--borde);
+  background: rgba(31, 122, 77, 0.3);
+  font-size: 0.85rem;
+}
+.editando span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.fecha-fila { margin-bottom: 0.6rem; }
+.fecha-campo { display: flex; align-items: center; gap: 0.5rem; }
+.fecha-campo input {
+  min-width: 0;
+  min-height: 2.5rem;
+  -webkit-appearance: none;
+  appearance: none;
+  font: inherit;
+  font-size: 1rem; /* 16px: evita el zoom automático de iOS al enfocar */
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid var(--borde);
+  background: rgba(127, 227, 166, 0.08);
+  color: var(--text);
+}
+.fecha-campo input:focus-visible { outline: 2px solid var(--verde-claro); outline-offset: 2px; }
 
 /* "+ macros manuales": al abrirse se vuelve una tarjeta propia */
 .macros { margin-bottom: 0.6rem; font-size: 0.8rem; color: var(--muted); }

@@ -1,6 +1,6 @@
 import './style.css';
 import { supabase } from './supabase.js';
-import { iniciarHistorial } from './historial.js';
+import { formatoFecha, iniciarHistorial } from './historial.js';
 
 const $ = (id) => document.getElementById(id);
 const form = $('form');
@@ -35,10 +35,18 @@ function fechaISO(d) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-function inicioDelDia() {
+// Medianoche local de hoy (o de `dias` días después).
+function inicioDelDia(dias = 0) {
   const d = new Date();
   d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() + dias);
   return d;
+}
+
+// Valor para <input type="datetime-local">, en hora local.
+function fechaHoraLocal(d) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${fechaISO(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 function fmt(n) {
@@ -72,8 +80,14 @@ function render(comidas, { scroll = true } = {}) {
     ...comidas.map((c) => {
       const li = document.createElement('li');
       li.className = c.fuente === 'ia' ? 'burbuja burbuja-ia' : 'burbuja';
-      const texto = document.createElement('p');
+      li.dataset.id = c.id;
+      const parrafo = document.createElement('p');
+      const texto = document.createElement('button');
+      texto.type = 'button';
+      texto.className = 'burbuja-texto';
+      texto.title = 'Editar';
       texto.textContent = c.descripcion;
+      parrafo.append(texto);
       const macros = document.createElement('span');
       macros.className = 'burbuja-macros';
       macros.textContent = c.calorias != null
@@ -89,7 +103,7 @@ function render(comidas, { scroll = true } = {}) {
       borrar.setAttribute('aria-label', `Eliminar «${c.descripcion}»`);
       borrar.title = 'Eliminar';
       borrar.textContent = '✕';
-      li.append(borrar, texto, macros, pie);
+      li.append(borrar, parrafo, macros, pie);
       return li;
     })
   );
@@ -99,7 +113,13 @@ function render(comidas, { scroll = true } = {}) {
 
 lista.addEventListener('click', async (e) => {
   const boton = e.target.closest('.burbuja-borrar');
-  if (!boton) return;
+  if (!boton) {
+    // Tocar cualquier otra parte de la burbuja abre la edición.
+    const id = e.target.closest('.burbuja')?.dataset.id;
+    const elegida = comidasHoy.find((c) => c.id === id);
+    if (elegida) editarComida(elegida);
+    return;
+  }
   const comida = comidasHoy.find((c) => c.id === boton.dataset.id);
   if (!comida || !confirm(`¿Eliminar «${comida.descripcion}»?`)) return;
 
@@ -111,6 +131,7 @@ lista.addEventListener('click', async (e) => {
     return;
   }
   estado.textContent = '';
+  if (editando?.id === comida.id) limpiarFormulario();
   render(comidasHoy.filter((c) => c.id !== comida.id), { scroll: false });
 });
 
@@ -171,6 +192,7 @@ async function cargarHoy() {
     .from('comidas')
     .select('*')
     .gte('fecha_hora', inicioDelDia().toISOString())
+    .lt('fecha_hora', inicioDelDia(1).toISOString())
     .order('fecha_hora', { ascending: true });
 
   if (error) {
@@ -180,8 +202,90 @@ async function cargarHoy() {
   render(data);
 }
 
+// ---------- Fecha de la comida y modo edición ----------
+
+// Comida que se está editando, o null si se va a registrar una nueva.
+let editando = null;
+let guardando = false;
+
+// Sin valor, la comida se guarda con el momento exacto en que se envía.
+function ponerFecha(valor) {
+  $('fecha-hora').value = valor;
+  $('fecha-campo').hidden = !valor;
+  $('fecha-abrir').hidden = Boolean(valor);
+}
+
+// Deja el formulario listo para registrar una comida nueva "ahora".
+function limpiarFormulario() {
+  form.reset();
+  microsEtiqueta = {};
+  $('guardar-campos').hidden = true;
+  if (editando) form.querySelector('details.macros').open = false;
+  editando = null;
+  $('editando').hidden = true;
+  $('fecha-ahora').hidden = false;
+  $('enviar').textContent = 'Enviar';
+  ponerFecha('');
+}
+
+// Mientras se guarda, el formulario no se reutiliza: se limpiaría al terminar.
+function ocupado() {
+  if (guardando) estado.textContent = 'Espera a que termine de guardarse la comida anterior.';
+  return guardando;
+}
+
+// Con el formulario abierto la página puede quedar corta en celular: se baja
+// hasta que se vean la descripción y el botón de guardar.
+function mostrarFormulario() {
+  form.scrollIntoView({ block: 'end' });
+}
+
+function editarComida(comida) {
+  if (ocupado()) return;
+  limpiarFormulario();
+  editando = comida;
+  $('texto').value = comida.descripcion;
+  for (const k of MACROS) form.elements[k].value = comida[k] ?? '';
+  ponerFecha(fechaHoraLocal(new Date(comida.fecha_hora)));
+  $('fecha-ahora').hidden = true;
+  $('editando-texto').textContent = `Editando «${comida.descripcion}»`;
+  $('editando').hidden = false;
+  $('enviar').textContent = 'Guardar';
+  form.querySelector('details.macros').open = true;
+  estado.textContent = '';
+  // En pantallas táctiles no se enfoca: el teclado taparía los macros.
+  if (matchMedia('(pointer: fine)').matches) $('texto').focus({ preventScroll: true });
+  mostrarFormulario();
+}
+
+// Desde el historial: mismo formulario, con la fecha de ese día.
+function agregarEnDia(fecha) {
+  if (ocupado()) return;
+  limpiarFormulario();
+  // Hoy se registra "ahora"; otro día, a mediodía (la hora se puede cambiar).
+  if (fecha !== fechaISO(new Date())) ponerFecha(`${fecha}T12:00`);
+  estado.textContent = '';
+  $('texto').focus({ preventScroll: true });
+  mostrarFormulario();
+}
+
+$('fecha-abrir').addEventListener('click', () => {
+  ponerFecha(fechaHoraLocal(new Date()));
+  $('fecha-hora').focus();
+});
+$('fecha-ahora').addEventListener('click', () => {
+  ponerFecha('');
+  $('fecha-abrir').focus();
+});
+$('cancelar-edicion').addEventListener('click', () => {
+  if (ocupado()) return;
+  limpiarFormulario();
+  estado.textContent = '';
+});
+
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (guardando) return;
   const fd = new FormData(form);
   const descripcion = fd.get('descripcion').trim();
   if (!descripcion) return;
@@ -203,17 +307,42 @@ form.addEventListener('submit', async (e) => {
     tieneManual = true;
   }
 
+  // { fecha_hora } si se eligió una fecha; vacío para usar el momento actual.
+  const valorFecha = $('fecha-hora').value;
+  const cuando = valorFecha ? { fecha_hora: new Date(valorFecha).toISOString() } : {};
+
+  guardando = true;
   $('enviar').disabled = true;
   try {
     // Macros con los que quedó guardada la comida (para alimentos_custom).
     let macrosUsados;
     let aviso = '';
 
-    if (tieneManual) {
+    if (editando) {
+      estado.textContent = 'Guardando cambios…';
+      // El campo no tiene segundos: si no se tocó, se conserva la hora original.
+      const mismaFecha = valorFecha === fechaHoraLocal(new Date(editando.fecha_hora));
+      const { data, error } = await supabase
+        .from('comidas')
+        .update({
+          descripcion,
+          ...microsEtiqueta,
+          ...Object.fromEntries(MACROS.map((k) => [k, macrosManual[k] ?? null])),
+          ...(mismaFecha ? {} : cuando)
+        })
+        .eq('id', editando.id)
+        .select('id');
+      if (error || !data.length) {
+        estado.textContent = `No se pudo guardar: ${error?.message ?? 'la comida ya no existe'}`;
+        return;
+      }
+      macrosUsados = tieneManual ? macrosManual : null;
+      aviso = 'Cambios guardados.';
+    } else if (tieneManual) {
       estado.textContent = 'Guardando…';
       const { error } = await supabase
         .from('comidas')
-        .insert({ descripcion, fuente: 'custom', ...microsEtiqueta, ...macrosManual });
+        .insert({ descripcion, fuente: 'custom', ...cuando, ...microsEtiqueta, ...macrosManual });
       if (error) {
         estado.textContent = `Error al guardar: ${error.message}`;
         return;
@@ -229,7 +358,7 @@ form.addEventListener('submit', async (e) => {
 
       if (alimento) {
         const macrosAlimento = Object.fromEntries(MACROS.map((k) => [k, alimento[k]]));
-        const { error } = await supabase.from('comidas').insert({ descripcion, fuente: 'custom', ...macrosAlimento });
+        const { error } = await supabase.from('comidas').insert({ descripcion, fuente: 'custom', ...cuando, ...macrosAlimento });
         if (error) {
           estado.textContent = `Error al guardar: ${error.message}`;
           return;
@@ -239,7 +368,7 @@ form.addEventListener('submit', async (e) => {
         aviso = `Usé tu alimento guardado «${alimento.nombre}».`;
       } else {
         estado.textContent = 'Estimando con IA…';
-        const { data, error } = await supabase.functions.invoke('estimar-comida', { body: { descripcion } });
+        const { data, error } = await supabase.functions.invoke('estimar-comida', { body: { descripcion, ...cuando } });
         if (error || data?.error) {
           estado.textContent = `Error al estimar: ${error?.message || data?.error}`;
           return;
@@ -259,13 +388,18 @@ form.addEventListener('submit', async (e) => {
         : 'Comida guardada y alimento agregado a tus alimentos.';
     }
 
+    // Si quedó en otro día no aparece en la lista de hoy: se avisa dónde está.
+    const dia = valorFecha.slice(0, 10);
+    if (dia && dia !== fechaISO(new Date())) {
+      const nombreDia = formatoFecha(dia, { weekday: 'long', day: 'numeric', month: 'long' });
+      aviso = `${aviso} Quedó registrada el ${nombreDia}.`.trim();
+    }
     estado.textContent = aviso;
-    form.reset();
-    microsEtiqueta = {};
-    $('guardar-campos').hidden = true;
+    limpiarFormulario();
     $('texto').focus();
     cargarHoy();
   } finally {
+    guardando = false;
     $('enviar').disabled = false;
   }
 });
@@ -383,7 +517,7 @@ async function buscarAlimento(texto) {
   return { alimento };
 }
 
-iniciarHistorial({ consultarMeta, fechaISO, fmt });
+iniciarHistorial({ consultarMeta, fechaISO, fmt, agregarEnDia });
 
 $('fecha').textContent = new Date().toLocaleDateString('es-MX', {
   weekday: 'long', day: 'numeric', month: 'long'
