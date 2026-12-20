@@ -166,6 +166,29 @@ function renderBarras(tot) {
   }
 }
 
+// ---------- Carrusel de resumen (solo pantallas chicas) ----------
+// El panel de micronutrientes es uno solo: en escritorio va junto al chat y en
+// celular se mueve al carrusel, después de las 4 tarjetas.
+const pantallaChica = matchMedia('(max-width: 900px)'); // igual que en style.css
+const carrusel = $('carrusel');
+const puntos = [...$('puntos').children];
+
+function acomodarMicros() {
+  if (pantallaChica.matches) carrusel.append($('panel-micros'));
+  else form.before($('panel-micros'));
+}
+pantallaChica.addEventListener('change', acomodarMicros);
+acomodarMicros();
+
+carrusel.addEventListener('scroll', () => {
+  const recorrido = carrusel.scrollWidth - carrusel.clientWidth;
+  const activo = carrusel.scrollLeft > recorrido / 2 ? 1 : 0;
+  puntos.forEach((p, i) => p.toggleAttribute('aria-current', i === activo));
+}, { passive: true });
+puntos.forEach((p, i) => p.addEventListener('click', () => {
+  carrusel.scrollTo({ left: i * carrusel.scrollWidth });
+}));
+
 function renderPastillaMeta() {
   const objetivo = Number(meta?.calorias);
   $('pastilla-meta').classList.toggle('inactiva', !(objetivo > 0));

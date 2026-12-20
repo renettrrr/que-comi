@@ -63,60 +63,67 @@
         <button type="button" class="boton-icono abrir-menu" id="abrir-menu" aria-label="Ver últimos 7 días" aria-haspopup="dialog">☰</button>
       </header>
 
-      <section class="dashboard" aria-label="Resumen del día">
-        <div class="stat" data-macro="calorias">
-          <div class="stat-top">
-            <span class="stat-label">Calorías</span>
-            <span class="stat-pct"></span>
+      <!-- En celular es un carrusel: main.js mete aquí el panel de micronutrientes -->
+      <div class="carrusel" id="carrusel">
+        <section class="dashboard" aria-label="Resumen del día">
+          <div class="stat" data-macro="calorias">
+            <div class="stat-top">
+              <span class="stat-label">Calorías</span>
+              <span class="stat-pct"></span>
+            </div>
+            <div class="stat-cifras">
+              <span class="stat-valor" id="tot-calorias">0</span>
+              <span class="stat-meta"></span>
+            </div>
+            <div class="barra" data-macro="calorias" hidden>
+              <div class="barra-pista" role="progressbar" aria-label="Calorías" aria-valuemin="0" aria-valuemax="100"><div class="barra-relleno"></div></div>
+            </div>
           </div>
-          <div class="stat-cifras">
-            <span class="stat-valor" id="tot-calorias">0</span>
-            <span class="stat-meta"></span>
+          <div class="stat" data-macro="proteina_g">
+            <div class="stat-top">
+              <span class="stat-label">Proteína</span>
+              <span class="stat-pct"></span>
+            </div>
+            <div class="stat-cifras">
+              <span class="stat-valor" id="tot-proteina">0</span>
+              <span class="stat-meta"></span>
+            </div>
+            <div class="barra" data-macro="proteina_g" hidden>
+              <div class="barra-pista" role="progressbar" aria-label="Proteína" aria-valuemin="0" aria-valuemax="100"><div class="barra-relleno"></div></div>
+            </div>
           </div>
-          <div class="barra" data-macro="calorias" hidden>
-            <div class="barra-pista" role="progressbar" aria-label="Calorías" aria-valuemin="0" aria-valuemax="100"><div class="barra-relleno"></div></div>
+          <div class="stat" data-macro="carbos_g">
+            <div class="stat-top">
+              <span class="stat-label">Carbos</span>
+              <span class="stat-pct"></span>
+            </div>
+            <div class="stat-cifras">
+              <span class="stat-valor" id="tot-carbos">0</span>
+              <span class="stat-meta"></span>
+            </div>
+            <div class="barra" data-macro="carbos_g" hidden>
+              <div class="barra-pista" role="progressbar" aria-label="Carbos" aria-valuemin="0" aria-valuemax="100"><div class="barra-relleno"></div></div>
+            </div>
           </div>
-        </div>
-        <div class="stat" data-macro="proteina_g">
-          <div class="stat-top">
-            <span class="stat-label">Proteína</span>
-            <span class="stat-pct"></span>
+          <div class="stat stat-grasa" data-macro="grasa_g">
+            <div class="stat-top">
+              <span class="stat-label">Grasa</span>
+              <span class="stat-pct"></span>
+            </div>
+            <div class="stat-cifras">
+              <span class="stat-valor" id="tot-grasa">0</span>
+              <span class="stat-meta"></span>
+            </div>
+            <div class="barra" data-macro="grasa_g" hidden>
+              <div class="barra-pista" role="progressbar" aria-label="Grasa" aria-valuemin="0" aria-valuemax="100"><div class="barra-relleno"></div></div>
+            </div>
           </div>
-          <div class="stat-cifras">
-            <span class="stat-valor" id="tot-proteina">0</span>
-            <span class="stat-meta"></span>
-          </div>
-          <div class="barra" data-macro="proteina_g" hidden>
-            <div class="barra-pista" role="progressbar" aria-label="Proteína" aria-valuemin="0" aria-valuemax="100"><div class="barra-relleno"></div></div>
-          </div>
-        </div>
-        <div class="stat" data-macro="carbos_g">
-          <div class="stat-top">
-            <span class="stat-label">Carbos</span>
-            <span class="stat-pct"></span>
-          </div>
-          <div class="stat-cifras">
-            <span class="stat-valor" id="tot-carbos">0</span>
-            <span class="stat-meta"></span>
-          </div>
-          <div class="barra" data-macro="carbos_g" hidden>
-            <div class="barra-pista" role="progressbar" aria-label="Carbos" aria-valuemin="0" aria-valuemax="100"><div class="barra-relleno"></div></div>
-          </div>
-        </div>
-        <div class="stat stat-grasa" data-macro="grasa_g">
-          <div class="stat-top">
-            <span class="stat-label">Grasa</span>
-            <span class="stat-pct"></span>
-          </div>
-          <div class="stat-cifras">
-            <span class="stat-valor" id="tot-grasa">0</span>
-            <span class="stat-meta"></span>
-          </div>
-          <div class="barra" data-macro="grasa_g" hidden>
-            <div class="barra-pista" role="progressbar" aria-label="Grasa" aria-valuemin="0" aria-valuemax="100"><div class="barra-relleno"></div></div>
-          </div>
-        </div>
-      </section>
+        </section>
+      </div>
+      <div class="puntos" id="puntos">
+        <button type="button" aria-label="Ver macros" aria-current="true"></button>
+        <button type="button" aria-label="Ver micronutrientes"></button>
+      </div>
 
       <div class="contenido">
         <section class="chat" aria-label="Comidas de hoy">
@@ -125,7 +132,7 @@
           <p id="vacio" class="vacio">Todavía no registras nada hoy. Escribe abajo lo que comiste.</p>
         </section>
 
-        <aside class="panel" aria-label="Micronutrientes">
+        <aside class="panel" id="panel-micros" aria-label="Micronutrientes">
           <div class="tarjeta">
             <h2 class="seccion-titulo">Micronutrientes</h2>
             <dl class="micros">

@@ -457,6 +457,8 @@ html:has(.menu[open]) { overflow: hidden; }
   box-shadow: 0 0 12px 1px rgba(255, 122, 89, 0.8);
 }
 
+.puntos { display: none; }
+
 /* ---------- Contenido: chat + panel ---------- */
 .contenido {
   display: grid;
@@ -821,13 +823,63 @@ html:has(.menu[open]) { overflow: hidden; }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 900px) {
-  .dashboard { grid-template-columns: repeat(2, 1fr); gap: 0.75rem; }
+  .dashboard { grid-template-columns: repeat(2, 1fr); gap: 0.75rem; margin-bottom: 0; }
+
+  /* Carrusel: las 4 tarjetas a todo lo ancho y, al deslizar, micronutrientes.
+     Llega a las orillas (márgenes negativos) para no cortar el glow. */
+  .app > .carrusel {
+    display: flex;
+    gap: 0.75rem;
+    margin: -1.5rem -1rem;
+    padding: 1.5rem 1rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 1rem;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+  }
+  .carrusel::-webkit-scrollbar { display: none; }
+  .carrusel > .dashboard { flex: 0 0 100%; scroll-snap-align: start; }
+  .carrusel > .panel { flex: 0 0 65%; scroll-snap-align: end; }
+  .carrusel .tarjeta {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: rgba(127, 227, 166, 0.05);
+    border-color: var(--borde-suave);
+  }
+  .carrusel .micros { flex: 1; justify-content: space-evenly; }
+
+  .puntos {
+    position: relative; /* encima del margen del carrusel */
+    display: flex;
+    justify-content: center;
+    margin-bottom: 0.75rem;
+  }
+  .puntos button {
+    padding: 0.8rem 0.35rem;
+    border: none;
+    background: none;
+    cursor: pointer;
+  }
+  .puntos button::before {
+    content: '';
+    display: block;
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.2);
+    transition: width 0.2s ease, background 0.2s ease;
+  }
+  .puntos button[aria-current]::before { width: 18px; background: var(--verde-claro); }
+  .puntos button:focus-visible { outline: 2px solid var(--verde-claro); border-radius: 8px; }
   .contenido {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'chat' 'panel' 'composer';
+    grid-template-areas: 'chat' 'composer';
     grid-template-rows: auto;
   }
-  .panel { position: static; margin-bottom: 1.5rem; }
+  .panel { position: static; }
 }
 
 @media (max-width: 600px) {
@@ -848,5 +900,6 @@ html:has(.menu[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .barra-relleno { transition: none; }
   .menu[open], .col-barra, .menu-comida { animation: none; }
-  .burbuja { transition: none; }
+  .burbuja, .puntos button::before { transition: none; }
+  .app > .carrusel { scroll-behavior: auto; }
 }

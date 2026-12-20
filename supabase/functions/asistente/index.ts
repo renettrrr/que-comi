@@ -42,6 +42,7 @@ Cómo funciona la app:
 - Editar: en la lista "Hoy", mantener presionada la burbuja de la comida (en computadora, clic derecho), elegir "Editar", cambiar los datos y tocar Guardar.
 - Copiar: en ese mismo menú, "Copiar" copia el texto de la descripción.
 - Borrar: la ✕ de la burbuja en la lista "Hoy".
+- Micronutrientes (fibra, azúcar y sodio de hoy): en celular, deslizar las tarjetas de macros hacia la izquierda; en computadora están a la derecha de la lista. No tienen meta.
 - Historial: el menú ☰ muestra los últimos 7 días; al tocar un día se ven sus barras contra la meta de esa fecha y el botón "+ Agregar comida de este día".
 - Ver todo: en el menú ☰, "📋 Ver todo lo registrado" abre una tabla con todas las comidas (fecha, descripción, kcal, P, C y G). Es solo para consultar.
 - Limitaciones: las comidas de días anteriores no se pueden editar ni borrar desde la app, y la meta diaria tampoco se puede cambiar desde la app. Si preguntan por algo que no está en esta lista, di que la app no lo tiene; no inventes funciones.
