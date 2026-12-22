@@ -1,4 +1,5 @@
 import './style.css';
+import { elegirAlimento } from './alimentos.js';
 import { iniciarMenuComida } from './menu-comida.js';
 import { iniciarRegistros } from './registros.js';
 import { supabase } from './supabase.js';
@@ -539,21 +540,13 @@ $('foto-etiqueta').addEventListener('change', async (e) => {
   }
 });
 
-// Busca un alimento guardado cuyo nombre contenga el texto (sin distinguir mayúsculas).
-// Si hay varios, prefiere la coincidencia exacta y luego el nombre más corto.
+// Busca entre los alimentos guardados el que corresponda al texto (ver alimentos.js).
 async function buscarAlimento(texto) {
-  const patron = `%${texto.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
   const { data, error } = await supabase
     .from('alimentos_custom')
-    .select('nombre, calorias, proteina_g, carbos_g, grasa_g')
-    .ilike('nombre', patron)
-    .limit(20);
+    .select('nombre, porcion, created_at, calorias, proteina_g, carbos_g, grasa_g');
   if (error) return { error };
-
-  const t = texto.toLowerCase();
-  const alimento = data.find((a) => a.nombre.toLowerCase() === t)
-    ?? data.sort((a, b) => a.nombre.length - b.nombre.length)[0];
-  return { alimento };
+  return { alimento: elegirAlimento(texto, data) };
 }
 
 iniciarHistorial({ consultarMeta, fechaISO, fmt, agregarEnDia, cargarRegistros: iniciarRegistros({ fmt }) });
